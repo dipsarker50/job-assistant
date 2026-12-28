@@ -1,9 +1,15 @@
-/** Sends a change from the browser to the backend. Throws a message fit to show. */
-export async function sendToBackend<T = void>(
+/** Reads from the backend in the browser. */
+export const getFromBackend = <T>(path: string) => request<T>("GET", path);
+
+/** Sends a change from the browser to the backend. */
+export const sendToBackend = <T = void>(
   method: "PUT" | "POST" | "DELETE",
   path: string,
   body?: unknown,
-): Promise<T> {
+) => request<T>(method, path, body);
+
+/** Throws an error whose message is fit to show. */
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

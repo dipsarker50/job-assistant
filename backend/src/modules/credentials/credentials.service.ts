@@ -45,6 +45,17 @@ export class CredentialsService {
     });
   }
 
+  /** For calling the provider. Never return this from a controller. */
+  async reveal(userId: string, provider: Provider): Promise<string | null> {
+    const saved = await this.database.run(userId, (tx) =>
+      tx.apiCredential.findUnique({
+        where: { userId_provider: { userId, provider } },
+        select: { ciphertext: true },
+      }),
+    );
+    return saved && this.cipher.decrypt(saved.ciphertext, userId, provider);
+  }
+
   async remove(userId: string, provider: Provider): Promise<void> {
     await this.database.run(userId, async (tx) => {
       const { count } = await tx.apiCredential.deleteMany({ where: { userId, provider } });

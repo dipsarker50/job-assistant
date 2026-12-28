@@ -19,7 +19,7 @@ app.use((request: Request, response: Response, next: NextFunction) =>
   request.path.startsWith("/api/auth/") ? handleAuth(request, response) : next(),
 );
 
-app.useBodyParser("json", { limit: "64kb" });
+app.useBodyParser("json", { limit: "512kb" });
 app.setGlobalPrefix("api");
 app.enableShutdownHooks();
 await app.listen(env.PORT, "0.0.0.0");

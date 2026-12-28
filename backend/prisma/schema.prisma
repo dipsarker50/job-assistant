@@ -26,6 +26,8 @@ model User {
   settings    UserSettings?
   credentials ApiCredential[]
   auditLogs   AuditLog[]
+  cvs         Cv[]
+  cvVersions  CvVersion[]
 
   @@map("user")
 }
@@ -108,6 +110,8 @@ model UserSettings {
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   timezone         String   @default("Asia/Dhaka")
   qualifyThreshold Int      @default(50) @map("qualify_threshold")
+  aiProvider       String?  @map("ai_provider")
+  aiModel          String?  @map("ai_model")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("user_settings")
@@ -137,4 +141,44 @@ model AuditLog {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("audit_log")
+}
+
+model Cv {
+  id                 String      @id @default(uuid()) @db.Uuid
+  userId             String      @map("user_id")
+  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  isDefault          Boolean     @default(false) @map("is_default")
+  /// "manual": the user picks what changes. "auto": AI picks for each job.
+  tailorMode         String      @default("manual") @map("tailor_mode")
+  /// Facts read from the CV. Nothing is tailored until the user confirms them.
+  profile            Json?
+  profileConfirmedAt DateTime?   @map("profile_confirmed_at") @db.Timestamptz
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  versions           CvVersion[]
+
+  @@index([userId])
+  @@map("cvs")
+}
+
+/// The LaTeX of a version never changes. Editing a CV adds a new version.
+model CvVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId      String   @map("cv_id") @db.Uuid
+  cv        Cv       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  number    Int
+  source    String
+  /// Parts of the text that may be tailored. See modules/cvs/latex/blocks.ts
+  blocks    Json     @default("[]")
+  pdf       Bytes?
+  error     String?
+  errorLine Int?     @map("error_line")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([cvId, number])
+  @@index([userId])
+  @@map("cv_versions")
 }

@@ -2,7 +2,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { UserDatabase } from "../../database/user-database.service.js";
 import type { UpdateSettingsDto } from "./dto/update-settings.dto.js";
 
-const visibleFields = { timezone: true, qualifyThreshold: true } as const;
+const visibleFields = {
+  timezone: true,
+  qualifyThreshold: true,
+  aiProvider: true,
+  aiModel: true,
+} as const;
 
 @Injectable()
 export class SettingsService {

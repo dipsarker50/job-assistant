@@ -15,9 +15,11 @@ services:
   caddy:
     <<: *hardened
     image: caddy:2-alpine
+    # Applies changes to the Caddyfile without a restart.
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--watch"]
     cap_add: [NET_BIND_SERVICE]
     ports: ["127.0.0.1:${WEB_PORT:-3000}:8080"]
-    volumes: ["./caddy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    volumes: ["./caddy:/etc/caddy:ro"]
     tmpfs: [/tmp, /data, /config]
     networks: [web]
     depends_on:
@@ -49,20 +51,42 @@ services:
       APP_DATABASE_URL: postgresql://portal_app:${APP_DB_PASSWORD}@postgres:5432/portal
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       CREDENTIALS_KEY: ${CREDENTIALS_KEY}
+      LATEX_URL: http://latex:8080
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-Job Assistant <no-reply@localhost>}
-    networks: [web, data]
+    networks: [web, data, latex]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      latex: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 5s
       timeout: 5s
       retries: 12
     mem_limit: 512m
+
+  # Compiles CVs. Runs files from strangers, so it gets nothing: no internet,
+  # no secrets, no shared folders, and only the backend can reach it.
+  latex:
+    <<: *hardened
+    build: ./latex
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    networks: [latex]
+    healthcheck:
+      # A busy compiler answers late, which is not a fault.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 60s
+      retries: 3
+      start_period: 20s
+      start_interval: 1s
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 64
+    cpus: 1
 
   # Applies database changes, then stops. The only service with the owner password.
   migrate:
@@ -111,6 +135,9 @@ networks:
   web:
   # No internet access and not reachable from the website container.
   data:
+    internal: true
+
+  latex:
     internal: true
 
 volumes:

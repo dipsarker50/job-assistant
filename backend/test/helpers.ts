@@ -60,6 +60,8 @@ export async function linkFromEmail(to: string, subject: string): Promise<string
 }
 
 export async function signUp(email: string): Promise<Visitor> {
+  // Tests sign up more often than one address normally may.
+  sql("portal_owner", 'DELETE FROM "rateLimit"');
   const visitor = new Visitor();
   await visitor.request("POST", "/api/auth/sign-up/email", { name: "Test", email, password: PASSWORD });
   await visitor.request("GET", (await linkFromEmail(email, "Confirm your email")).replace(ORIGIN, ""));
@@ -85,4 +87,10 @@ export function sql(role: "portal_owner" | "portal_auth" | "portal_app", query: 
 
 export function backendLogs(): string {
   return execFileSync("docker", ["logs", "job-portal-test-backend-1"], { encoding: "utf8" });
+}
+
+/** Runs a command inside a test container and returns its output, even if it fails. */
+export function inContainer(service: string, command: string): string {
+  const args = ["exec", `job-portal-test-${service}-1`, "sh", "-c", `(${command}) 2>&1 || true`];
+  return execFileSync("docker", args, { encoding: "utf8", timeout: 30_000 }).trim();
 }

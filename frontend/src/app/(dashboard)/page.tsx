@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { fetchFromBackend, requireUser } from "@/lib/server-api";
-import type { Credential } from "@/types";
+import type { Credential, CvSummary, Settings } from "@/types";
 
 export default async function HomePage() {
-  const [user, credentials] = await Promise.all([
+  const [user, credentials, settings, cvs] = await Promise.all([
     requireUser(),
     fetchFromBackend<Credential[]>("/credentials"),
+    fetchFromBackend<Settings>("/settings"),
+    fetchFromBackend<CvSummary[]>("/cvs"),
   ]);
   const steps = [
-    { label: "Add your Apify key", done: credentials.some((c) => c.provider === "apify") },
-    { label: "Add an AI key", done: credentials.some((c) => c.provider !== "apify") },
-    { label: "Turn on two-step login (optional)", done: user.twoFactorEnabled },
+    { label: "Add an AI key", href: "/settings", done: credentials.some((c) => c.provider !== "apify") },
+    { label: "Choose an AI model", href: "/settings", done: Boolean(settings.aiModel) },
+    { label: "Add your first CV", href: "/cvs", done: cvs.length > 0 },
+    { label: "Confirm the facts in a CV", href: "/cvs", done: cvs.some((cv) => cv.profileConfirmedAt) },
+    { label: "Add your Apify key", href: "/settings", done: credentials.some((c) => c.provider === "apify") },
+    { label: "Turn on two-step login (optional)", href: "/settings", done: user.twoFactorEnabled },
   ];
 
   return (
@@ -24,8 +29,8 @@ export default async function HomePage() {
             {step.done ? (
               <span className="text-sm font-medium text-brand">Done</span>
             ) : (
-              <Link href="/settings" className="text-sm text-brand underline">
-                Open settings
+              <Link href={step.href} className="text-sm text-brand underline">
+                Start
               </Link>
             )}
           </li>

@@ -1,0 +1,13 @@
+# Added by scripts/test.sh only. Replaces the AI providers with a fake one.
+services:
+  backend:
+    environment:
+      AI_TEST_URL: http://fake-ai:9000
+  fake-ai:
+    image: node:24-alpine
+    command: ["node", "/fake-ai.mjs"]
+    volumes: ["./test/fake-ai.mjs:/fake-ai.mjs:ro"]
+    networks: [web]
+  latex:
+    environment:
+      MAX_SECONDS: "10" # Attack tests reach the limit on purpose.

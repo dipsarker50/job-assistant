@@ -13,6 +13,10 @@ const envSchema = z.object({
   CREDENTIALS_KEY: z
     .string()
     .refine((value) => Buffer.from(value, "base64").length === 32, "must be 32 bytes in base64"),
+  /** The isolated LaTeX compiler. */
+  LATEX_URL: z.url(),
+  /** Automated tests only: sends all AI requests to a fake provider. */
+  AI_TEST_URL: z.url().optional(),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().default(1025),
   SMTP_USER: z.string().optional(),

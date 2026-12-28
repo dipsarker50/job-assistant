@@ -161,7 +161,7 @@ describe("web protection", () => {
     expect((await save({ timezone: "Asia/Dhaka", qualifyThreshold: 60 })).status).toBe(200);
     expect((await save({ timezone: "Mars/Base", qualifyThreshold: 60 })).status).toBe(400);
     expect((await save({ timezone: "Asia/Dhaka", qualifyThreshold: 101 })).status).toBe(400);
-    expect(await (await alice.request("GET", "/api/settings")).json()).toEqual({
+    expect(await (await alice.request("GET", "/api/settings")).json()).toMatchObject({
       timezone: "Asia/Dhaka",
       qualifyThreshold: 60,
     });

@@ -1,3 +1,4 @@
+import { AiModel } from "@/components/settings/ai-model";
 import { ApiKeys } from "@/components/settings/api-keys";
 import { ChangePassword } from "@/components/settings/change-password";
 import { DeleteAccount } from "@/components/settings/delete-account";
@@ -22,6 +23,9 @@ export default async function SettingsPage() {
         description="Used only for your searches and CVs. Saved keys are encrypted and never shown again."
       >
         <ApiKeys credentials={credentials} />
+      </Section>
+      <Section title="AI model" description="Reads your CV, scores jobs and tailors text.">
+        <AiModel credentials={credentials} settings={settings} />
       </Section>
       <Section title="Preferences" description="Used for daily searches and job scores.">
         <Preferences settings={settings} />

@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { User } from "@/types";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -16,6 +16,7 @@ export async function fetchFromBackend<T>(path: string): Promise<T> {
     },
   });
   if (response.status === 401) redirect("/login");
+  if (response.status === 404 || response.status === 400) notFound();
   if (!response.ok) throw new Error(`Backend returned ${response.status} for ${path}`);
   return response.json() as Promise<T>;
 }
