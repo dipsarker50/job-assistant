@@ -1,0 +1,117 @@
+name: job-portal
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  # The only way in. Sends /api to the backend and everything else to the website.
+  caddy:
+    <<: *hardened
+    image: caddy:2-alpine
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:8080"]
+    volumes: ["./caddy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    tmpfs: [/tmp, /data, /config]
+    networks: [web]
+    depends_on:
+      frontend: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    mem_limit: 128m
+
+  frontend:
+    <<: *hardened
+    build: ../frontend
+    environment:
+      BACKEND_URL: http://backend:4000
+    tmpfs: [/tmp, /app/.next/cache]
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 384m
+
+  backend:
+    <<: *hardened
+    build: ../backend
+    image: ${COMPOSE_PROJECT_NAME:-job-portal}-backend
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?run scripts/setup.sh first}
+      AUTH_DATABASE_URL: postgresql://portal_auth:${AUTH_DB_PASSWORD}@postgres:5432/portal
+      APP_DATABASE_URL: postgresql://portal_app:${APP_DB_PASSWORD}@postgres:5432/portal
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      CREDENTIALS_KEY: ${CREDENTIALS_KEY}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Job Assistant <no-reply@localhost>}
+    networks: [web, data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+
+  # Applies database changes, then stops. The only service with the owner password.
+  migrate:
+    <<: *hardened
+    image: ${COMPOSE_PROJECT_NAME:-job-portal}-backend
+    pull_policy: never
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    restart: "no"
+    environment:
+      MIGRATE_DATABASE_URL: postgresql://portal_owner:${OWNER_DB_PASSWORD}@postgres:5432/portal
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    networks: [data]
+    healthcheck:
+      # -h: ignore the temporary server that runs only during first setup.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U portal_owner -d portal"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+
+  # Catches all email on this computer. Replace with a real provider at launch.
+  mailpit:
+    <<: *hardened
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:${MAIL_PORT:-8025}:8025"]
+    networks: [web]
+    mem_limit: 128m
+
+networks:
+  web:
+  # No internet access and not reachable from the website container.
+  data:
+    internal: true
+
+volumes:
+  postgres_data:

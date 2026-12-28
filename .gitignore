@@ -1,0 +1,16 @@
+# Personal data: CVs, resumes and job files must never be committed
+shared_data/
+data/
+# Secrets
+.env
+.env.*
+!.env.example
+# Builds and dependencies
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+backend/src/generated/
+.DS_Store

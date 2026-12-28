@@ -1,0 +1,20 @@
+#!/bin/sh
+# Creates .env with random secrets. Never replaces an existing one.
+# Usage: setup.sh [env file] [web port] [mail port]
+set -eu
+file="${1:-$(dirname "$0")/../.env}"
+web_port="${2:-3000}"
+mail_port="${3:-8025}"
+if [ -e "$file" ]; then echo "$file already exists, nothing changed"; exit 0; fi
+umask 077
+cat > "$file" <<EOF
+APP_ORIGIN=http://localhost:$web_port
+WEB_PORT=$web_port
+MAIL_PORT=$mail_port
+OWNER_DB_PASSWORD=$(openssl rand -hex 24)
+AUTH_DB_PASSWORD=$(openssl rand -hex 24)
+APP_DB_PASSWORD=$(openssl rand -hex 24)
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+CREDENTIALS_KEY=$(openssl rand -base64 32)
+EOF
+echo "Created $file"

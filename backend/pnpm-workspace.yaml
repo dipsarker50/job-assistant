@@ -1,0 +1,8 @@
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+# Security fixes for packages used by the Prisma command line tool.
+# Remove once Prisma itself requires these versions.
+overrides:
+  effect: 3.22.6
+  mysql2: 3.27.0
