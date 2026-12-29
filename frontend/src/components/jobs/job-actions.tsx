@@ -47,7 +47,15 @@ export function JobActions({ job }: { job: Job }) {
           </option>
         ))}
       </Select>
-      {job.appliedAt && <p className="text-sm text-muted">Applied on {formatDate(job.appliedAt)}</p>}
+      {job.history.length > 0 && (
+        <ul className="grid gap-1 text-sm text-muted">
+          {job.history.slice(-6).map(({ status, at }) => (
+            <li key={at}>
+              {statusNames[status]} on {formatDate(at)}
+            </li>
+          ))}
+        </ul>
+      )}
       <Notice error={action.error} />
     </section>
   );

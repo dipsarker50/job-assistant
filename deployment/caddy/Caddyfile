@@ -5,7 +5,12 @@
 
 :8080 {
 	encode zstd gzip
-	request_body {
+	@upload path_regexp ^/api/jobs/[^/]+/documents/upload$
+	@other not path_regexp ^/api/jobs/[^/]+/documents/upload$
+	request_body @upload {
+		max_size 5MB
+	}
+	request_body @other {
 		max_size 1MB
 	}
 

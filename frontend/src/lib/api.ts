@@ -10,10 +10,12 @@ export const sendToBackend = <T = void>(
 
 /** Throws an error whose message is fit to show. */
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const isFile = body instanceof File;
   const response = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers:
+      body === undefined ? undefined : { "Content-Type": isFile ? "application/octet-stream" : "application/json" },
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   });
   if (response.status === 401) window.location.assign("/login");
   if (!response.ok) {

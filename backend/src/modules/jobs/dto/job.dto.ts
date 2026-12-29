@@ -22,9 +22,12 @@ export const listJobsSchema = z.object({
 });
 export type ListJobsDto = z.infer<typeof listJobsSchema>;
 
-export const updateJobSchema = z.object({
-  status: z.enum(["open", "applied", "interview", "offer", "rejected", "hidden"], "Unknown status"),
-});
+export const updateJobSchema = z
+  .object({
+    status: z.enum(["open", "applied", "interview", "offer", "rejected", "hidden"], "Unknown status"),
+    notes: z.string().max(10_000, "These notes are too long").transform((text) => text.replaceAll("\0", "")),
+  })
+  .partial();
 export type UpdateJobDto = z.infer<typeof updateJobSchema>;
 
 const cvId = z.uuid("Unknown CV").optional();

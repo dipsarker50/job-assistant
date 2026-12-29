@@ -5,6 +5,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
 import { CredentialsModule } from "./modules/credentials/credentials.module.js";
 import { CvsModule } from "./modules/cvs/cvs.module.js";
+import { DocumentsModule } from "./modules/documents/documents.module.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { SearchesModule } from "./modules/searches/searches.module.js";
 import { QueueModule } from "./queue/queue.module.js";
@@ -20,6 +21,7 @@ import { SettingsModule } from "./modules/settings/settings.module.js";
     AiModule,
     CredentialsModule,
     CvsModule,
+    DocumentsModule,
     JobsModule,
     SearchesModule,
     SettingsModule,

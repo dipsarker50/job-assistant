@@ -22,6 +22,9 @@ Then, from this folder:
 Packages and fonts are downloaded while the image is built. If a CV needs one that is
 missing, add it to `latex/preload.py` and rebuild. The first build takes about 10 minutes.
 
+## Files
+CVs, letters and uploads are stored in the database, up to 50 MB for each user.
+
 ## Take care
 `docker compose down -v` deletes the database. Keep a private copy of `.env`:
 without `CREDENTIALS_KEY`, saved API keys cannot be read.

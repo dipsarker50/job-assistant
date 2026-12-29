@@ -6,6 +6,7 @@ import { CvActions } from "@/components/cvs/cv-actions";
 import { ProfileEditor } from "@/components/cvs/profile-editor";
 import { SourceEditor } from "@/components/cvs/source-editor";
 import { VersionList } from "@/components/cvs/version-list";
+import { PdfPreview } from "@/components/ui/pdf-preview";
 import type { Cv } from "@/types";
 
 const tabs = { edit: "LaTeX", changes: "What can change", facts: "Facts", versions: "Versions" };
@@ -61,18 +62,7 @@ export function CvWorkspace({ cv }: { cv: Cv }) {
             </p>
           )}
           {lastWorking ? (
-            <>
-              <iframe
-                key={lastWorking.id}
-                title="CV preview"
-                src={`${pdf}#navpanes=0&view=FitH`}
-                className="h-[80vh] w-full rounded-md border border-line bg-surface"
-              />
-              {/* Many phones cannot show a PDF inside a page. */}
-              <a href={pdf} target="_blank" className="mt-2 inline-block text-sm text-brand underline">
-                Open PDF
-              </a>
-            </>
+            <PdfPreview title="CV preview" src={pdf} />
           ) : (
             <p className="text-muted">The PDF appears here once the CV compiles.</p>
           )}

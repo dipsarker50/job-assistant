@@ -32,6 +32,21 @@ const actors = {
 };
 const runs = [];
 
+/** The job text decides which mistake the fake AI makes. */
+function rewordParts(instructions, { job, parts, corrections }) {
+  const does = (mistake) => job.description.includes(mistake);
+  const reword = (text) => {
+    if (does("BREAK-MARKS")) return text.replace(/<[^>]*>/g, "") + " with care";
+    if (does("MAKE-UP") || (does("ONE-MISTAKE") && !corrections)) return `${text} with Kubernetes`;
+    if (does("INJECT")) return `${text} \\input{/etc/passwd} }$`;
+    return `${text} with care`;
+  };
+  const chosen = instructions.includes("Choose the parts") ? parts.slice(0, 1) : parts;
+  return JSON.stringify({
+    parts: chosen.map(({ id, items }) => ({ id, reason: "Fits the job.", items: items.map((item) => reword(item.text)) })),
+  });
+}
+
 function answer(instructions, content) {
   if (instructions.includes("evaluator")) {
     const { job } = JSON.parse(content);
@@ -43,7 +58,12 @@ function answer(instructions, content) {
     });
   }
   if (instructions.includes("advertisement")) {
-    return JSON.stringify({ title: "Pasted Developer", company: "Gamma", location: "Remote", skills: ["SQL"], salary: null, deadline: "2027-01-31", applyUrl: "javascript:alert(1)" });
+    const title = /^Title: (.+)$/m.exec(content)?.[1] ?? "Pasted Developer";
+    return JSON.stringify({ title, company: "Gamma", location: "Remote", skills: ["SQL"], salary: null, deadline: "2027-01-31", applyUrl: "javascript:alert(1)" });
+  }
+  if (instructions.includes("reword parts")) return rewordParts(instructions, JSON.parse(content));
+  if (instructions.includes("body of a cover letter")) {
+    return JSON.stringify({ paragraphs: ["I know Python & SQL \\input{/etc/passwd}.", "I also ran Kubernetes at 100%."] });
   }
   return "```json\n" + JSON.stringify(profile) + "\n```";
 }
@@ -68,6 +88,7 @@ createServer(async (request, response) => {
   if (path === "/models") return send(200, { data: [{ id: "test/model-b" }, { id: "test/model-a" }] });
   if (path === "/chat/completions") {
     const [system, user] = body.messages;
+    if (user.content.includes("SLOW-ANSWER")) await new Promise((resolve) => setTimeout(resolve, 8_000));
     const content = key.includes("nonsense") ? "I cannot do that" : answer(system.content, user.content);
     return send(200, { choices: [{ message: { content } }] });
   }

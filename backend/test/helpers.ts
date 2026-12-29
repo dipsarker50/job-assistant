@@ -19,6 +19,11 @@ const settings = Object.fromEntries(
 export class Visitor {
   private readonly cookies = new Map<string, string>();
 
+  /** Sends a file as it is. */
+  upload(path: string, content: Buffer) {
+    return this.request("POST", path, content, { "content-type": "application/octet-stream" });
+  }
+
   async request(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const response = await fetch(`${ORIGIN}${path}`, {
       method,
@@ -29,7 +34,7 @@ export class Visitor {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : Buffer.isBuffer(body) ? new Uint8Array(body) : JSON.stringify(body),
     });
     for (const cookie of response.headers.getSetCookie()) {
       const [pair = ""] = cookie.split(";");

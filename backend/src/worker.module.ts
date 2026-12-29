@@ -1,14 +1,27 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { CvsModule } from "./modules/cvs/cvs.module.js";
+import { DocumentsModule } from "./modules/documents/documents.module.js";
+import { WritingWorker } from "./modules/documents/writing.worker.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { ScoringWorker } from "./modules/jobs/scoring.worker.js";
 import { SearchWorker } from "./modules/searches/search.worker.js";
 import { SearchesModule } from "./modules/searches/searches.module.js";
+import { SettingsModule } from "./modules/settings/settings.module.js";
 import { QueueModule } from "./queue/queue.module.js";
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, QueueModule, JobsModule, SearchesModule],
-  providers: [SearchWorker, ScoringWorker],
+  imports: [
+    ConfigModule,
+    DatabaseModule,
+    QueueModule,
+    CvsModule,
+    DocumentsModule,
+    JobsModule,
+    SearchesModule,
+    SettingsModule,
+  ],
+  providers: [SearchWorker, ScoringWorker, WritingWorker],
 })
 export class WorkerModule {}

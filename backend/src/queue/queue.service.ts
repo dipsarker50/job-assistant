@@ -12,6 +12,7 @@ import { ENV, type Env } from "../config/env.js";
 export type Messages = {
   search: { userId: string; searchId: string };
   score: { userId: string };
+  write: { userId: string; documentId: string };
 };
 
 /** Background work, kept in Postgres so that it survives a restart. */
@@ -44,6 +45,7 @@ export class QueueService implements OnModuleInit, OnApplicationShutdown {
       deleteAfterSeconds: 86_400,
     };
     await this.boss.createQueue("search", { ...options, expireInSeconds: 1_800 });
+    await this.boss.createQueue("write", { ...options, expireInSeconds: 1_800 });
     // "stately" with a key: at most one running and one waiting for each user.
     await this.boss.createQueue("score", { ...options, policy: "stately", expireInSeconds: 7_200 });
   }

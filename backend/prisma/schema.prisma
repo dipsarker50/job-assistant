@@ -30,6 +30,7 @@ model User {
   cvVersions  CvVersion[]
   jobSearches JobSearch[]
   jobs        Job[]
+  documents   Document[]
 
   @@map("user")
 }
@@ -161,6 +162,7 @@ model Cv {
   versions           CvVersion[]
   jobSearches        JobSearch[]
   jobs               Job[]
+  documents          Document[]
 
   @@index([userId])
   @@map("cvs")
@@ -243,6 +245,10 @@ model Job {
   status         String     @default("open")
   seenAt         DateTime?  @map("seen_at") @db.Timestamptz
   appliedAt      DateTime?  @map("applied_at") @db.Timestamptz
+  notes          String     @default("")
+  /// Earlier status changes: [{ status, at }]
+  history        Json       @default("[]")
+  documents      Document[]
   /// pending, done or failed
   scoring        String     @default("pending")
   scoringError   String?    @map("scoring_error")
@@ -255,4 +261,36 @@ model Job {
   @@unique([userId, source, externalId])
   @@index([userId, status, createdAt])
   @@map("jobs")
+}
+
+/// A file that belongs to a job: a CV or letter written for it, or an upload.
+model Document {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId       String    @map("job_id") @db.Uuid
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  cvId        String?   @map("cv_id") @db.Uuid
+  cv          Cv?       @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  /// cv, letter or upload
+  kind        String
+  name        String
+  /// pending (AI is writing), ready or failed
+  status      String    @default("pending")
+  error       String?
+  /// What the user asked for. See modules/documents/draft.ts
+  request     Json?
+  /// What AI wrote and what the user accepted.
+  draft       Json?
+  /// The original LaTeX that the changes in a CV apply to.
+  source      String?
+  content     Bytes?
+  contentType String?   @map("content_type")
+  size        Int       @default(0)
+  approvedAt  DateTime? @map("approved_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@index([jobId, createdAt])
+  @@map("documents")
 }

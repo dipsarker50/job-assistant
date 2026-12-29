@@ -184,14 +184,20 @@ export class CvsService {
     const cv = await this.database.run(userId, (tx) =>
       tx.cv.findFirst({
         where: { userId, ...(id ? { id } : { isDefault: true }) },
-        select: { id: true, name: true, profile: true, profileConfirmedAt: true },
+        select: { id: true, name: true, tailorMode: true, profile: true, profileConfirmedAt: true },
       }),
     );
     if (!cv) throw new UnprocessableEntityException(id ? "CV not found" : "Add a CV first");
     if (!cv.profile || !cv.profileConfirmedAt) {
       throw new UnprocessableEntityException(`Confirm the facts in "${cv.name}" first`);
     }
-    return { id: cv.id, profile: cv.profile };
+    // Only saveProfile writes the column, always as Profile.
+    return {
+      id: cv.id,
+      name: cv.name,
+      tailorMode: cv.tailorMode as "manual" | "auto",
+      profile: cv.profile as Profile,
+    };
   }
 
   async latest(userId: string, cvId: string) {
@@ -199,7 +205,7 @@ export class CvsService {
       tx.cvVersion.findFirst({
         where: { cvId, userId },
         orderBy: { number: "desc" },
-        select: { id: true, number: true, source: true, blocks: true },
+        select: { id: true, number: true, source: true, blocks: true, error: true },
       }),
     );
     if (!version) throw new NotFoundException("CV not found");

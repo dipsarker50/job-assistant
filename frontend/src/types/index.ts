@@ -89,6 +89,8 @@ export type Job = JobSummary & {
   jobUrl: string | null;
   scoringError: string | null;
   appliedAt: string | null;
+  notes: string;
+  history: { status: JobStatus; at: string }[];
   cv: { id: string; name: string } | null;
 };
 
@@ -111,3 +113,32 @@ export type JobSearch = {
   added: number;
   createdAt: string;
 };
+
+export type DocumentSummary = {
+  id: string;
+  kind: "cv" | "letter" | "upload";
+  name: string;
+  status: "pending" | "ready" | "failed";
+  error: string | null;
+  size: number;
+  approvedAt: string | null;
+  createdAt: string;
+};
+
+/** One part of a CV that AI reworded for a job. */
+export type CvPart = {
+  id: string;
+  label: string;
+  reason: string;
+  /** Words that the user's facts do not mention. */
+  warnings: string[];
+  accepted: boolean;
+  changes: { start: number; before: string; after: string }[];
+};
+
+type InJob = { job: { id: string; title: string; company: string } };
+export type CvDocument = DocumentSummary &
+  InJob & { kind: "cv"; draft: { parts: CvPart[]; unchanged: string[] } | null };
+export type LetterDocument = DocumentSummary &
+  InJob & { kind: "letter"; draft: { text: string; warnings: string[] } | null };
+export type JobDocument = CvDocument | LetterDocument | (DocumentSummary & InJob & { kind: "upload"; draft: null });

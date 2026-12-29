@@ -121,12 +121,24 @@ export class JobsService {
     });
   }
 
-  async update(userId: string, id: string, { status }: UpdateJobDto): Promise<void> {
+  async update(userId: string, id: string, { status, notes }: UpdateJobDto): Promise<void> {
     await this.database.run(userId, async (tx) => {
-      const job = await tx.job.findFirst({ where: { id, userId }, select: { appliedAt: true } });
+      const job = await tx.job.findFirst({ where: { id, userId }, select: { status: true, appliedAt: true, history: true } });
       if (!job) throw new NotFoundException("Job not found");
-      const appliedAt = status === "applied" ? (job.appliedAt ?? new Date()) : undefined;
-      await tx.job.update({ where: { id, userId }, data: { status, appliedAt }, select: { id: true } });
+      const now = new Date();
+      const changed = status !== undefined && status !== job.status;
+      // Only this method writes the column.
+      const history = job.history as { status: string; at: string }[];
+      await tx.job.update({
+        where: { id, userId },
+        data: {
+          status,
+          notes,
+          appliedAt: status === "applied" ? (job.appliedAt ?? now) : undefined,
+          history: changed ? [...history, { status, at: now.toISOString() }].slice(-50) : undefined,
+        },
+        select: { id: true },
+      });
     });
   }
 

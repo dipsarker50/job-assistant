@@ -9,6 +9,6 @@ import { ProfileService } from "./profile.service.js";
   imports: [AiModule],
   controllers: [CvsController],
   providers: [CvsService, CompilerService, ProfileService],
-  exports: [CvsService],
+  exports: [CvsService, CompilerService],
 })
 export class CvsModule {}
