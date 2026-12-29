@@ -5,6 +5,9 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
 import { CredentialsModule } from "./modules/credentials/credentials.module.js";
 import { CvsModule } from "./modules/cvs/cvs.module.js";
+import { JobsModule } from "./modules/jobs/jobs.module.js";
+import { SearchesModule } from "./modules/searches/searches.module.js";
+import { QueueModule } from "./queue/queue.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
 import { SettingsModule } from "./modules/settings/settings.module.js";
 
@@ -12,10 +15,13 @@ import { SettingsModule } from "./modules/settings/settings.module.js";
   imports: [
     ConfigModule,
     DatabaseModule,
+    QueueModule,
     AuthModule,
     AiModule,
     CredentialsModule,
     CvsModule,
+    JobsModule,
+    SearchesModule,
     SettingsModule,
   ],
   controllers: [HealthController],

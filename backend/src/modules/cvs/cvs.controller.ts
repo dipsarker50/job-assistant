@@ -12,12 +12,12 @@ import {
   StreamableFile,
 } from "@nestjs/common";
 import { CurrentUserId } from "../../common/current-user.decorator.js";
+import { idSchema } from "../../common/id.schema.js";
 import { ZodPipe } from "../../common/zod.pipe.js";
 import { CvsService } from "./cvs.service.js";
 import {
   type CreateCvDto,
   createCvSchema,
-  idSchema,
   type Profile,
   profileSchema,
   type SaveBlocksDto,

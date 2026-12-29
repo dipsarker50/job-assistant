@@ -45,7 +45,7 @@ services:
     <<: *hardened
     build: ../backend
     image: ${COMPOSE_PROJECT_NAME:-job-portal}-backend
-    environment:
+    environment: &backend-environment
       APP_ORIGIN: ${APP_ORIGIN:?run scripts/setup.sh first}
       AUTH_DATABASE_URL: postgresql://portal_auth:${AUTH_DB_PASSWORD}@postgres:5432/portal
       APP_DATABASE_URL: postgresql://portal_app:${APP_DB_PASSWORD}@postgres:5432/portal
@@ -67,6 +67,18 @@ services:
       timeout: 5s
       retries: 12
     mem_limit: 512m
+
+  # Runs job searches and AI scoring in the background. Same code as the backend.
+  worker:
+    <<: *hardened
+    image: ${COMPOSE_PROJECT_NAME:-job-portal}-backend
+    pull_policy: never
+    command: ["node", "dist/worker.js"]
+    environment: *backend-environment
+    networks: [web, data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 384m
 
   # Compiles CVs. Runs files from strangers, so it gets nothing: no internet,
   # no secrets, no shared folders, and only the backend can reach it.

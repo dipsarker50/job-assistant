@@ -8,8 +8,6 @@ const source = z
   .transform((text) => text.replace(/\r\n?/g, "\n").replaceAll("\0", ""))
   .refine((text) => text.includes("\\begin{document}"), "This is not a complete LaTeX document");
 
-export const idSchema = z.uuid("Unknown item");
-
 export const createCvSchema = z.object({ name, source });
 export type CreateCvDto = z.infer<typeof createCvSchema>;
 

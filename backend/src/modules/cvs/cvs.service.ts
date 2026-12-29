@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from "@nestjs/common";
 import { UserDatabase } from "../../database/user-database.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -176,6 +177,21 @@ export class CvsService {
         select: { profile: true, profileConfirmedAt: true },
       });
     });
+  }
+
+  /** The chosen CV, or the default one, with facts the user has confirmed. */
+  async getConfirmed(userId: string, id?: string) {
+    const cv = await this.database.run(userId, (tx) =>
+      tx.cv.findFirst({
+        where: { userId, ...(id ? { id } : { isDefault: true }) },
+        select: { id: true, name: true, profile: true, profileConfirmedAt: true },
+      }),
+    );
+    if (!cv) throw new UnprocessableEntityException(id ? "CV not found" : "Add a CV first");
+    if (!cv.profile || !cv.profileConfirmedAt) {
+      throw new UnprocessableEntityException(`Confirm the facts in "${cv.name}" first`);
+    }
+    return { id: cv.id, profile: cv.profile };
   }
 
   async latest(userId: string, cvId: string) {

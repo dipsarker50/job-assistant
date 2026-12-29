@@ -13,6 +13,9 @@ export function Header({ user }: { user: User }) {
           <Link href="/" className="hover:underline">
             Home
           </Link>
+          <Link href="/jobs" className="hover:underline">
+            Jobs
+          </Link>
           <Link href="/cvs" className="hover:underline">
             CVs
           </Link>

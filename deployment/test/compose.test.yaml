@@ -1,12 +1,17 @@
-# Added by scripts/test.sh only. Replaces the AI providers with a fake one.
+# Added by scripts/test.sh only. Replaces Apify and the AI providers with fake ones.
+x-fakes: &fakes
+  AI_TEST_URL: http://fake-services:9000
+  APIFY_TEST_URL: http://fake-services:9000
+
 services:
   backend:
-    environment:
-      AI_TEST_URL: http://fake-ai:9000
-  fake-ai:
+    environment: *fakes
+  worker:
+    environment: *fakes
+  fake-services:
     image: node:24-alpine
-    command: ["node", "/fake-ai.mjs"]
-    volumes: ["./test/fake-ai.mjs:/fake-ai.mjs:ro"]
+    command: ["node", "/fake-services.mjs"]
+    volumes: ["./test/fake-services.mjs:/fake-services.mjs:ro"]
     networks: [web]
   latex:
     environment:

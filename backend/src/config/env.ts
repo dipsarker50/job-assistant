@@ -17,6 +17,8 @@ const envSchema = z.object({
   LATEX_URL: z.url(),
   /** Automated tests only: sends all AI requests to a fake provider. */
   AI_TEST_URL: z.url().optional(),
+  /** Automated tests only: sends all Apify requests to a fake service. */
+  APIFY_TEST_URL: z.url().optional(),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().default(1025),
   SMTP_USER: z.string().optional(),

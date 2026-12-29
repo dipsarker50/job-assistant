@@ -86,11 +86,30 @@ export function sql(role: "portal_owner" | "portal_auth" | "portal_app", query: 
 }
 
 export function backendLogs(): string {
-  return execFileSync("docker", ["logs", "job-portal-test-backend-1"], { encoding: "utf8" });
+  return ["backend", "worker"]
+    .map((service) => execFileSync("docker", ["logs", `job-portal-test-${service}-1`], { encoding: "utf8" }))
+    .join("\n");
 }
 
 /** Runs a command inside a test container and returns its output, even if it fails. */
 export function inContainer(service: string, command: string): string {
   const args = ["exec", `job-portal-test-${service}-1`, "sh", "-c", `(${command}) 2>&1 || true`];
   return execFileSync("docker", args, { encoding: "utf8", timeout: 30_000 }).trim();
+}
+
+/** Stops a container at once, like a crash, and starts it again. */
+export function crash(service: string): void {
+  const container = `job-portal-test-${service}-1`;
+  execFileSync("docker", ["kill", container], { stdio: "ignore" });
+  execFileSync("docker", ["start", container], { stdio: "ignore" });
+}
+
+/** Sends a request, checks its status and returns the answer. */
+export async function send<T>(visitor: Visitor, method: string, path: string, body?: unknown, status = 200) {
+  const response = await visitor.request(method, `/api${path}`, body);
+  const text = await response.text();
+  if (response.status !== status) {
+    throw new Error(`${method} ${path}: expected ${status}, got ${response.status} ${text.slice(0, 300)}`);
+  }
+  return (text ? JSON.parse(text) : undefined) as T;
 }

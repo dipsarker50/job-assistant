@@ -10,7 +10,7 @@ Then, from this folder:
 |---|---|
 | Start, or update after code changes | `docker compose up -d --build --wait` |
 | Stop (keeps data) | `docker compose down` |
-| Read backend logs | `docker compose logs -f backend` |
+| Read backend logs | `docker compose logs -f backend worker` |
 | Run all security tests on a temporary copy | `./scripts/test.sh` |
 | Fast unit tests | `cd ../backend && pnpm test` |
 

@@ -1,0 +1,54 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Notice } from "@/components/ui/notice";
+import { Select } from "@/components/ui/select";
+import { sendToBackend } from "@/lib/api";
+import { formatDate, statusNames } from "@/lib/jobs";
+import { useAction } from "@/lib/use-action";
+import type { Job, JobStatus } from "@/types";
+
+export function JobActions({ job }: { job: Job }) {
+  const router = useRouter();
+  const action = useAction();
+  const applyByEmail = job.applyUrl?.startsWith("mailto:");
+  const changeStatus = (status: JobStatus) =>
+    action.run(async () => {
+      await sendToBackend("PUT", `/jobs/${job.id}`, { status });
+      router.refresh();
+    });
+
+  return (
+    <section className="grid gap-4">
+      {job.applyUrl && (
+        <a
+          href={job.applyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="grid min-h-10 place-items-center rounded-md bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
+        >
+          {applyByEmail ? "Apply by email" : "Open to apply"}
+        </a>
+      )}
+      {job.jobUrl && job.jobUrl !== job.applyUrl && (
+        <a href={job.jobUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-brand underline">
+          Original job post
+        </a>
+      )}
+      <Select
+        label="Status"
+        value={job.status}
+        disabled={action.pending}
+        onChange={(event) => changeStatus(event.target.value as JobStatus)}
+      >
+        {Object.entries(statusNames).map(([status, name]) => (
+          <option key={status} value={status}>
+            {name}
+          </option>
+        ))}
+      </Select>
+      {job.appliedAt && <p className="text-sm text-muted">Applied on {formatDate(job.appliedAt)}</p>}
+      <Notice error={action.error} />
+    </section>
+  );
+}

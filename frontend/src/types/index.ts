@@ -52,3 +52,62 @@ export type Cv = CvSummary & {
   lockedSections: string[];
   profile: Profile | null;
 };
+
+export type JobStatus = "open" | "applied" | "interview" | "offer" | "rejected" | "hidden";
+
+export type Evaluation = {
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  /** A must-have the candidate lacks, or "". */
+  failedRequirement: string;
+};
+
+export type JobSummary = {
+  id: string;
+  source: "linkedin" | "bdjobs" | "pasted";
+  title: string;
+  company: string;
+  location: string;
+  salary: string | null;
+  postedAt: string | null;
+  deadline: string | null;
+  status: JobStatus;
+  seenAt: string | null;
+  scoring: "pending" | "done" | "failed";
+  score: number | null;
+  evaluation: Evaluation | null;
+  createdAt: string;
+};
+
+export type Job = JobSummary & {
+  description: string;
+  skills: string[];
+  seniority: string | null;
+  employmentType: string | null;
+  applyUrl: string | null;
+  jobUrl: string | null;
+  scoringError: string | null;
+  appliedAt: string | null;
+  cv: { id: string; name: string } | null;
+};
+
+export type JobList = {
+  items: JobSummary[];
+  total: number;
+  pageSize: number;
+  qualifyThreshold: number;
+  waitingForScore: number;
+  failedScores: number;
+};
+
+export type JobSearch = {
+  id: string;
+  source: "linkedin" | "bdjobs";
+  keyword: string;
+  status: "running" | "done" | "failed";
+  error: string | null;
+  found: number;
+  added: number;
+  createdAt: string;
+};

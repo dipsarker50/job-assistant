@@ -1,0 +1,90 @@
+// Behaves like an AI provider and like Apify. The key decides how it answers.
+import { createServer } from "node:http";
+
+const profile = {
+  skills: ["Python", "SQL", "Kubernetes"],
+  experience: [{ title: "Research Assistant", organization: "Research Lab", period: "Feb 2026 - Present", facts: ["Implementing deep learning models"] }],
+  education: ["B.Sc., American International University"],
+  projects: ["AgriMarket: marketplace for farmers"],
+  other: [],
+};
+
+const linkedinJob = (id, title, more = {}) => ({
+  id, title, companyName: "Acme", location: "Dhaka", postedAt: "2026-12-01", descriptionText: `${title} needed. Python is required.`,
+  link: `https://www.linkedin.com/jobs/view/${id}?trackingId=x`, ...more,
+});
+/** Each scraper with the settings it accepts, as listed on its Apify page. */
+const actors = {
+  hKByXkMQaC5Qt9UMN: {
+    settings: ["keywords", "location", "datePosted", "limitPerSource", "scrapeCompany"],
+    items: [
+      linkedinJob("1", "Python Developer"),
+      linkedinJob("2", "Truck Driver", { applyUrl: "javascript:alert(1)" }),
+      linkedinJob("3", "Python Developer"), // The same job, posted twice.
+      linkedinJob("4", "Confusing Role"),
+      { error: "not a job" },
+    ],
+  },
+  "5rkl00rFGoyw7UclT": {
+    settings: ["keywords", "country", "maxItems", "jobType", "jobLevel", "postedWithin", "isRemote", "fetchExtraJobInfo", "descriptionFormat"],
+    items: [{ id: "9", title: "SQL Developer", url: "https://bdjobs.com/h/details/9", company: { name: "Beta" }, location: { formatted: "Khulna, Bangladesh" }, jobType: ["Full-time"], skills: ["SQL"], description: "SQL work" }],
+  },
+};
+const runs = [];
+
+function answer(instructions, content) {
+  if (instructions.includes("evaluator")) {
+    const { job } = JSON.parse(content);
+    if (job.title.includes("Confusing")) return "I cannot do that";
+    const fits = job.title.includes("Developer");
+    return JSON.stringify({
+      score: fits ? 82 : 20, summary: "A summary.", strengths: fits ? ["Knows Python"] : [], gaps: ["Docker"],
+      failedRequirement: fits ? "" : "Needs a driving licence",
+    });
+  }
+  if (instructions.includes("advertisement")) {
+    return JSON.stringify({ title: "Pasted Developer", company: "Gamma", location: "Remote", skills: ["SQL"], salary: null, deadline: "2027-01-31", applyUrl: "javascript:alert(1)" });
+  }
+  return "```json\n" + JSON.stringify(profile) + "\n```";
+}
+
+createServer(async (request, response) => {
+  const key = request.headers.authorization ?? "";
+  const { pathname: path } = new URL(request.url, "http://x");
+  let text = "";
+  for await (const part of request) text += part;
+  const body = text ? JSON.parse(text) : {};
+  const send = (status, reply) => {
+    response.writeHead(status, { "content-type": "application/json" });
+    response.end(JSON.stringify(reply));
+  };
+  if (path === "/started-runs") return send(200, runs.map((run) => run.input.keywords));
+  if (key.includes("rejected")) return send(401, { error: `bad key ${key}` });
+  if (key.includes("redirect")) {
+    response.writeHead(302, { location: "http://postgres:5432/" });
+    return response.end();
+  }
+
+  if (path === "/models") return send(200, { data: [{ id: "test/model-b" }, { id: "test/model-a" }] });
+  if (path === "/chat/completions") {
+    const [system, user] = body.messages;
+    const content = key.includes("nonsense") ? "I cannot do that" : answer(system.content, user.content);
+    return send(200, { choices: [{ message: { content } }] });
+  }
+
+  const [, kind, id, part] = path.split("/");
+  if (kind === "acts") {
+    const unknown = Object.keys(body).filter((name) => !actors[id]?.settings.includes(name));
+    if (unknown.length > 0) return send(400, { error: `unknown settings ${unknown}` });
+    const seconds = body.keywords.includes("slow") ? 12 : 1;
+    runs.push({ actor: id, input: body, readyAt: Date.now() + seconds * 1000 });
+    return send(201, { data: { id: `run${runs.length - 1}`, status: "READY" } });
+  }
+  const run = runs[Number(id?.replace(/\D/g, ""))];
+  if (kind === "actor-runs" && run) {
+    const status = Date.now() < run.readyAt ? "RUNNING" : "SUCCEEDED";
+    return send(200, { data: { id, status, defaultDatasetId: id.replace("run", "data") } });
+  }
+  if (kind === "datasets" && part === "items" && run) return send(200, actors[run.actor].items);
+  send(404, {});
+}).listen(9000);

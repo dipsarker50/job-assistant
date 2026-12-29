@@ -13,6 +13,9 @@ const PROVIDERS: Record<AiProvider, { name: string; url: string }> = {
 const ANSWER_TIMEOUT_MS = 120_000;
 const LIST_TIMEOUT_MS = 15_000;
 
+/** A problem that affects every request until the user fixes it, such as a wrong key. */
+export class AiSetupError extends UnprocessableEntityException {}
+
 /** Talks to the AI provider each user chose, with that user's own key. */
 @Injectable()
 export class AiService {
@@ -43,7 +46,7 @@ export class AiService {
   ): Promise<T> {
     const { aiProvider, aiModel } = await this.settings.get(userId);
     if (!aiProvider || !aiModel) {
-      throw new UnprocessableEntityException("Choose an AI provider and model in Settings first");
+      throw new AiSetupError("Choose an AI provider and model in Settings first");
     }
     for (let attempt = 0; attempt < 2; attempt++) {
       const reply = await this.call(
@@ -77,7 +80,7 @@ export class AiService {
   ): Promise<unknown> {
     const { name, url } = PROVIDERS[provider];
     const key = await this.credentials.reveal(userId, provider);
-    if (!key) throw new UnprocessableEntityException(`Add your ${name} key in Settings first`);
+    if (!key) throw new AiSetupError(`Add your ${name} key in Settings first`);
     try {
       const response = await fetch((this.env.AI_TEST_URL ?? url) + path, {
         method: body ? "POST" : "GET",
@@ -90,7 +93,8 @@ export class AiService {
       if (response.ok) return await response.json();
       // The reply body is not logged: it can repeat parts of the CV.
       this.logger.warn(`${name} returned ${response.status}`);
-      throw new UnprocessableEntityException(explain(name, response.status));
+      const Problem = response.status < 500 && response.status !== 400 ? AiSetupError : UnprocessableEntityException;
+      throw new Problem(explain(name, response.status));
     } catch (error) {
       if (error instanceof UnprocessableEntityException) throw error;
       this.logger.warn(`${name} failed: ${error instanceof Error ? error.name : "unknown"}`);

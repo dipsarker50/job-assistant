@@ -28,6 +28,8 @@ model User {
   auditLogs   AuditLog[]
   cvs         Cv[]
   cvVersions  CvVersion[]
+  jobSearches JobSearch[]
+  jobs        Job[]
 
   @@map("user")
 }
@@ -157,6 +159,8 @@ model Cv {
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   versions           CvVersion[]
+  jobSearches        JobSearch[]
+  jobs               Job[]
 
   @@index([userId])
   @@map("cvs")
@@ -181,4 +185,74 @@ model CvVersion {
   @@unique([cvId, number])
   @@index([userId])
   @@map("cv_versions")
+}
+
+/// One search on a job website.
+model JobSearch {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The CV that found jobs are scored against.
+  cvId       String?   @map("cv_id") @db.Uuid
+  cv         Cv?       @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  source     String
+  keyword    String
+  filters    Json
+  maxJobs    Int       @map("max_jobs")
+  /// running, done or failed
+  status     String    @default("running")
+  error      String?
+  /// Lets a restarted worker continue the same paid run.
+  apifyRunId String?   @map("apify_run_id")
+  found      Int       @default(0)
+  added      Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  jobs       Job[]
+
+  @@index([userId, createdAt])
+  @@map("job_searches")
+}
+
+model Job {
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String     @map("user_id")
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  searchId       String?    @map("search_id") @db.Uuid
+  search         JobSearch? @relation(fields: [searchId], references: [id], onDelete: SetNull)
+  cvId           String?    @map("cv_id") @db.Uuid
+  cv             Cv?        @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  /// linkedin, bdjobs or pasted
+  source         String
+  externalId     String?    @map("external_id")
+  /// Same title, company and place: the same job, even from another website.
+  fingerprint    String
+  title          String
+  company        String
+  location       String
+  description    String
+  salary         String?
+  skills         String[]
+  seniority      String?
+  employmentType String?    @map("employment_type")
+  postedAt       DateTime?  @map("posted_at") @db.Date
+  deadline       DateTime?  @db.Date
+  applyUrl       String?    @map("apply_url")
+  jobUrl         String?    @map("job_url")
+  /// open, applied, interview, offer, rejected or hidden
+  status         String     @default("open")
+  seenAt         DateTime?  @map("seen_at") @db.Timestamptz
+  appliedAt      DateTime?  @map("applied_at") @db.Timestamptz
+  /// pending, done or failed
+  scoring        String     @default("pending")
+  scoringError   String?    @map("scoring_error")
+  score          Int?
+  /// The reasons behind the score. See modules/jobs/scoring.service.ts
+  evaluation     Json?
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, fingerprint])
+  @@unique([userId, source, externalId])
+  @@index([userId, status, createdAt])
+  @@map("jobs")
 }

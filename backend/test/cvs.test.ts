@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { JAKE, MARKED, MODERN, PLAIN } from "../src/modules/cvs/latex/samples.js";
-import { backendLogs, inContainer, signUp, sql, type Visitor } from "./helpers.js";
+import { backendLogs, inContainer, send, signUp, sql, type Visitor } from "./helpers.js";
 
 type Version = { id: string; number: number; error: string | null; errorLine: number | null };
 type Block = { id: string; label: string; origin: string; editable: boolean; text: string };
@@ -14,12 +14,6 @@ beforeAll(async () => {
   bob = await signUp("bob.cv@example.com");
 }, 60_000);
 
-async function send<T>(visitor: Visitor, method: string, path: string, body?: unknown, status = 200) {
-  const response = await visitor.request(method, `/api${path}`, body);
-  const text = await response.text();
-  expect(response.status, `${method} ${path}: ${text.slice(0, 300)}`).toBe(status);
-  return (text ? JSON.parse(text) : undefined) as T;
-}
 async function addCv(visitor: Visitor, name: string, source: string) {
   const { id } = await send<{ id: string }>(visitor, "POST", "/cvs", { name, source }, 201);
   return send<Cv>(visitor, "GET", `/cvs/${id}`);
