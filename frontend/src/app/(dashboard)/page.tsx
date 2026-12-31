@@ -264,7 +264,7 @@ function Hero({ fitting, more, best, searches, cvs }: HeroProps) {
             <ul className="grid gap-2 text-ink">
               {(names.length > 0 ? names : [sourceNames[best.source]]).map((name) => (
                 <li key={name} className={box}>
-                  {name}
+                  {capitalize(name)}
                 </li>
               ))}
             </ul>

@@ -38,7 +38,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     ["Salary", job.salary ?? "Not given"],
     ["Type", job.employmentType],
     ["Level", job.seniority],
-    ["UK visa", job.visa ? visaNames[job.visa] : job.source === "indeed" ? "The advert does not say" : null],
+    ["UK visa", job.visa ? visaNames[job.visa] : job.jobUrl?.startsWith("https://uk.indeed.com/") ? "The advert does not say" : null],
     ["Skills", job.skills.join(", ")],
     ["Posted", job.postedAt && formatDay(job.postedAt)],
     ["Apply before", job.deadline && formatDay(job.deadline)],
@@ -108,7 +108,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                 rel="noopener noreferrer"
                 className="link -mb-3 inline-flex min-h-11 items-center"
               >
-                Original job post
+                {job.source === "himalayas" ? "See this job on Himalayas" : "Original job post"}
               </a>
             )}
           </Section>

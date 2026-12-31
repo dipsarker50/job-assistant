@@ -91,6 +91,11 @@ export function SearchStatus({ searches, waiting, note, failed, nextRunAt, timez
           {note}
         </Message>
       )}
+      {latest?.status === "done" && latest.error && (
+        <Message tone="warn">
+          <B>The other websites were searched.</B> {latest.error}
+        </Message>
+      )}
       {latest?.status === "failed" && (
         <Message tone="bad">
           <B>The last search did not finish.</B> {latest.error}{" "}

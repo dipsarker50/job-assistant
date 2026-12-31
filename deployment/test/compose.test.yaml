@@ -2,6 +2,7 @@
 x-fakes: &fakes
   AI_TEST_URL: http://fake-services:9000
   APIFY_TEST_URL: http://fake-services:9000
+  HIMALAYAS_TEST_URL: http://fake-services:9000/himalayas
 
 services:
   backend:

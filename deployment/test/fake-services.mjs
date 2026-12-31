@@ -44,6 +44,27 @@ const actors = {
     ],
   },
 };
+/** For searches with a CV. Many similar jobs, so that only the best ones are added. */
+const manyJobs = Array.from({ length: 10 }, (_, i) => ({ title: `Python Developer ${i}`, description: "Python and SQL" }));
+actors["5OaooRg0FxlRF0L1B"] = {
+  settings: ["keywords", "location", "daysOld", "remoteWorkType", "limit"],
+  items: [
+    ...manyJobs.map((job, i) => ({ ...job, id: 700 + i, employer: { name: `Glass ${i} Ltd` }, location: { name: "London" }, url: `https://www.glassdoor.com/job-listing/j?jl=${700 + i}`, ageInDays: 1 })),
+    // Also on LinkedIn, with less text there.
+    { id: 790, title: "Python Developer", employer: { name: "ACME" }, location: { name: "UK" }, description: "<p>Python is required. This advert is the longer one.</p>", url: "https://www.glassdoor.com/job-listing/j?jl=790", ageInDays: 1 },
+    { id: 791, title: "Python Sales Developer", employer: { name: "Glass Ltd" }, description: "Python", url: "https://www.glassdoor.com/job-listing/j?jl=791" },
+  ],
+};
+actors.RSrQB3yaKHv3m7ndV = {
+  settings: ["query", "country", "employmentType", "datePosted", "maxResults", "descriptionFormat"],
+  items: manyJobs.map((job, i) => ({ ...job, jobId: `b${i}`, company: `Gulf ${i} LLC`, location: "Dubai, UAE", url: `https://www.bayt.com/en/uae/jobs/x-${i}/` })),
+};
+const remoteJob = (title, age, more) => {
+  const guid = `https://himalayas.app/companies/remote-co/jobs/${title.toLowerCase().replaceAll(" ", "-")}`;
+  const now = Math.floor(Date.now() / 1000);
+  return { title, companyName: "Remote Co", locationRestrictions: [], guid, applicationLink: `${guid}?utm_source=api`, pubDate: now - age * 86_400, expiryDate: now + 86_400, description: "<p>Python</p>", ...more };
+};
+
 const runs = [];
 
 /** The job text decides which mistake the fake AI makes. */
@@ -75,6 +96,9 @@ function answer(instructions, content) {
     const title = /^Title: (.+)$/m.exec(content)?.[1] ?? "Pasted Developer";
     return JSON.stringify({ title, company: "Gamma", location: "Remote", skills: ["SQL"], salary: null, deadline: "2027-01-31", applyUrl: "javascript:alert(1)" });
   }
+  if (instructions.includes("type into job websites")) {
+    return JSON.stringify({ titles: ["Python Developer", "Data Analyst"], skills: ["Python", "Kubernetes"] });
+  }
   if (instructions.includes("reword parts")) return rewordParts(instructions, JSON.parse(content));
   if (instructions.includes("body of a cover letter")) {
     return JSON.stringify({ paragraphs: ["I know Python & SQL \\input{/etc/passwd}.", "I also ran Kubernetes at 100%."] });
@@ -97,7 +121,7 @@ function limitEnd(key) {
 
 createServer(async (request, response) => {
   const key = request.headers.authorization ?? request.headers["x-api-key"] ?? "";
-  const { pathname: path } = new URL(request.url, "http://x");
+  const { pathname: path, searchParams } = new URL(request.url, "http://x");
   let text = "";
   for await (const part of request) text += part;
   const body = text ? JSON.parse(text) : {};
@@ -106,6 +130,12 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(reply));
   };
   if (path === "/started-runs") return send(200, runs.map((run) => run.input.keywords ?? run.input.query));
+  if (path === "/himalayas/jobs/api/search") {
+    if (searchParams.get("q").includes("offline")) return send(400, {});
+    if (searchParams.get("page") !== "1") return send(200, { jobs: [] });
+    const home = searchParams.get("country");
+    return send(200, { jobs: [remoteJob(`Python Developer for ${home}`, 1), remoteJob("Python Developer long ago", 20), remoteJob("Truck Driver", 1)] });
+  }
   if (key.includes("rejected")) return send(401, { error: `bad key ${key}` });
   if (key.includes("redirect")) {
     response.writeHead(302, { location: "http://postgres:5432/" });
@@ -151,6 +181,7 @@ createServer(async (request, response) => {
   if (kind === "acts") {
     const unknown = Object.keys(body).filter((name) => !actors[id]?.settings.includes(name));
     if (unknown.length > 0) return send(400, { error: `unknown settings ${unknown}` });
+    if (key.includes("noglassdoor") && id === "5OaooRg0FxlRF0L1B") return send(403, {});
     const seconds = (body.keywords ?? body.query).includes("slow") ? 12 : 1;
     runs.push({ actor: id, input: body, readyAt: Date.now() + seconds * 1000 });
     return send(201, { data: { id: `run${runs.length - 1}`, status: "READY" } });

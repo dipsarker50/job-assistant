@@ -26,6 +26,8 @@ const settings = z.object({
   AI_TEST_URL: z.url().optional(),
   /** Automated tests only: sends all Apify requests to a fake service. */
   APIFY_TEST_URL: z.url().optional(),
+  /** Automated tests only: stands in for himalayas.app. */
+  HIMALAYAS_TEST_URL: z.url().optional(),
   /** The email account that sends. Empty: emails go to the test mailbox. */
   SMTP_USER: optional,
   SMTP_PASSWORD: optional,

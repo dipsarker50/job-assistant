@@ -1,10 +1,15 @@
 import type { JobSearch, JobStatus, JobSummary } from "@/types";
 
-export const sourceNames: Record<JobSummary["source"], string> = {
+export const sourceNames: Record<JobSummary["source"] | "cv", string> = {
   linkedin: "LinkedIn",
   bdjobs: "Bdjobs",
-  indeed: "Indeed UK",
+  indeed: "Indeed",
+  glassdoor: "Glassdoor",
+  bayt: "Bayt",
+  himalayas: "Himalayas",
   pasted: "Pasted",
+  /** A search with a CV. */
+  cv: "several websites",
 };
 
 export const visaNames = {
@@ -46,8 +51,10 @@ export function describeSearch({
   error,
   found,
   added,
-}: Pick<JobSearch, "status" | "error" | "found" | "added">): string {
+  leftOut,
+}: Pick<JobSearch, "status" | "error" | "found" | "added" | "leftOut">): string {
   if (status === "running") return "Searching. This can take a few minutes.";
   if (status === "failed") return error ?? "Failed";
+  if (leftOut > 0) return `${found} found, the best ${added} added, ${leftOut} left out`;
   return `${found} found, ${added} new to you`;
 }

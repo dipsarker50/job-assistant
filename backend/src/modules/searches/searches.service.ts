@@ -10,7 +10,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { QueueService } from "../../queue/queue.service.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
-import type { CreateSearchDto } from "./dto/search.dto.js";
+import { planTasks } from "./countries.js";
+import { type CreateSearchDto, toColumns } from "./dto/search.dto.js";
 
 const DAILY_LIMIT = 20;
 /** No search lives this long, so one that seems to was cut off. */
@@ -24,6 +25,7 @@ const visibleFields = {
   error: true,
   found: true,
   added: true,
+  leftOut: true,
   createdAt: true,
 } as const;
 
@@ -51,14 +53,16 @@ export class SearchesService {
   /** `inSameStep` runs in the same transaction, so both happen or neither does. */
   async create(
     userId: string,
-    { source, keyword, maxJobs, cvId, ...filters }: CreateSearchDto,
+    input: CreateSearchDto,
     scheduleId?: string,
     inSameStep?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
-    if (!(await this.credentials.reveal(userId, "apify"))) {
+    // Remote jobs from other countries come from a free website.
+    const isFree = input.source === "cv" && input.filters.countries.length === 0;
+    if (!isFree && !(await this.credentials.reveal(userId, "apify"))) {
       throw new UnprocessableEntityException("Add your Apify key in Settings first");
     }
-    const cv = await this.cvs.getConfirmed(userId, cvId);
+    const cv = await this.cvs.getConfirmed(userId, input.cvId);
     const search = await this.database.run(userId, async (tx) => {
       await inSameStep?.(tx);
       await closeCutOff(tx, userId);
@@ -66,9 +70,11 @@ export class SearchesService {
       if ((await tx.jobSearch.count({ where: { userId, createdAt: { gt: yesterday } } })) >= DAILY_LIMIT) {
         throw new HttpException(`You can run ${DAILY_LIMIT} searches a day`, 429);
       }
+      const earlier = { userId, cvId: cv.id, source: "cv" };
+      const runs = input.source === "cv" ? planTasks(input, await tx.jobSearch.count({ where: earlier })) : undefined;
       // The database allows one running search per user, even if two requests race.
       const [created] = await tx.jobSearch.createManyAndReturn({
-        data: [{ userId, source, keyword, maxJobs, cvId: cv.id, filters, scheduleId }],
+        data: [{ ...toColumns(input), userId, cvId: cv.id, runs, scheduleId }],
         select: visibleFields,
         skipDuplicates: true,
       });

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PLAIN } from "../src/modules/cvs/latex/samples.js";
 import { backendLogs, crash, inContainer, send, signUp, sql, type Visitor } from "./helpers.js";
 
-type Search = { id: string; status: string; error: string | null; found: number; added: number };
+type Search = { id: string; status: string; error: string | null; found: number; added: number; leftOut: number };
 type Job = {
   id: string;
   title: string;

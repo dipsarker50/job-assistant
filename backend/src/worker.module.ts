@@ -9,6 +9,7 @@ import { ScoringWorker } from "./modules/jobs/scoring.worker.js";
 import { AlertWorker } from "./modules/schedules/alert.worker.js";
 import { ScheduleWorker } from "./modules/schedules/schedule.worker.js";
 import { SchedulesModule } from "./modules/schedules/schedules.module.js";
+import { CvSearchService } from "./modules/searches/cv-search.service.js";
 import { SearchWorker } from "./modules/searches/search.worker.js";
 import { SearchesModule } from "./modules/searches/searches.module.js";
 import { SettingsModule } from "./modules/settings/settings.module.js";
@@ -26,6 +27,6 @@ import { QueueModule } from "./queue/queue.module.js";
     SearchesModule,
     SettingsModule,
   ],
-  providers: [SearchWorker, ScoringWorker, WritingWorker, ScheduleWorker, AlertWorker],
+  providers: [SearchWorker, CvSearchService, ScoringWorker, WritingWorker, ScheduleWorker, AlertWorker],
 })
 export class WorkerModule {}

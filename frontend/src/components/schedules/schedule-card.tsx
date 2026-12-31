@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { showToast } from "@/components/ui/toast";
 import { sendToBackend } from "@/lib/api";
 import { describeSearch, sourceNames } from "@/lib/jobs";
+import { describePlaces } from "@/lib/search-plan";
 import { capitalize, formatMoment, formatRelativeDay } from "@/lib/time";
 import { useAction } from "@/lib/use-action";
 import type { Schedule } from "@/types";
@@ -51,7 +52,9 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
       <div className="min-w-0 max-wide:col-span-full max-wide:mt-1">
         <h2 className={`heading break-words ${quiet}`}>{schedule.keyword}</h2>
         <p className="mt-1 text-muted">
-          {sourceNames[schedule.source]}, up to {schedule.maxJobs} jobs.{" "}
+          {schedule.source === "cv"
+            ? `From your CV: ${describePlaces(schedule.filters.filters)}. The best ${schedule.maxJobs} new jobs.`
+            : `${sourceNames[schedule.source]}, up to ${schedule.maxJobs} jobs.`}{" "}
           {schedule.email ? "Emails you about new jobs." : "No email."}
         </p>
       </div>
@@ -68,6 +71,7 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
           )}
         </p>
         <div className="mt-4 grid gap-3 empty:hidden">
+          {last?.status === "done" && last.error && <Message tone="warn">{last.error}</Message>}
           {schedule.error && (
             <Message tone="bad">
               <strong className="font-[690]">The last search did not start.</strong> {schedule.error}
@@ -112,21 +116,24 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
 }
 
 /** The server deletes for good, so Undo adds the same search again. */
-async function restore({ source, keyword, maxJobs, filters, time, email, enabled, cvId }: Schedule) {
+async function restore(schedule: Schedule) {
+  const { time, email, enabled, cvId } = schedule;
+  try {
+    await sendToBackend("POST", "/schedules", { ...whatToSearch(schedule), time, email, enabled, ...(cvId && { cvId }) });
+    showToast("Daily search is back.");
+  } catch (problem) {
+    showToast(`It could not be added again. ${problem instanceof Error ? problem.message : ""}`);
+  }
+}
+
+function whatToSearch(schedule: Schedule) {
+  if (schedule.source === "cv") return { source: "cv", ...schedule.filters };
+  const { source, keyword, maxJobs, filters } = schedule;
   const { remote, postedWithinDays, location, jobType, jobLevel, distanceMiles, visaSponsorship } = filters;
   const own = {
     linkedin: { location },
     bdjobs: { jobType, jobLevel },
     indeed: { location, jobType, distanceMiles, visaSponsorship },
   }[source];
-  try {
-    await sendToBackend("POST", "/schedules", {
-      ...{ source, keyword, maxJobs, remote, postedWithinDays, time, email, enabled },
-      ...own,
-      ...(cvId && { cvId }),
-    });
-    showToast("Daily search is back.");
-  } catch (problem) {
-    showToast(`It could not be added again. ${problem instanceof Error ? problem.message : ""}`);
-  }
+  return { source, keyword, maxJobs, remote, postedWithinDays, ...own };
 }

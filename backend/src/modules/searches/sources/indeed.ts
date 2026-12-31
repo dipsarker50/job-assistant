@@ -1,4 +1,5 @@
 import { readDate, readDescription, readLink, readText } from "../../jobs/job.js";
+import { type CountryCode, countryOf } from "../countries.js";
 import type { JobSource } from "./source.js";
 import { readVisa } from "./visa.js";
 
@@ -7,14 +8,14 @@ const POSTED = { 1: "1", 7: "7", 30: "" } as const;
 const TYPES = { fulltime: "full-time", parttime: "part-time", contract: "contract", internship: "intern" } as const;
 const KM_IN_A_MILE = 1.609;
 
-/** Indeed in the United Kingdom. https://apify.com/curious_coder/indeed-scraper */
+/** Indeed in the United Kingdom, or in the country of the search. https://apify.com/curious_coder/indeed-scraper */
 export const indeed: JobSource = {
   actorId: "qA8rz8tR61HdkfTBL",
 
   buildInput: (query) => {
-    const { keyword, location, distanceMiles, remote, postedWithinDays, visaSponsorship } = query;
+    const { keyword, country, location, distanceMiles, remote, postedWithinDays, visaSponsorship } = query;
     return {
-      country: "uk",
+      country: websiteOf(country),
       query: [keyword, remote && "remote", visaSponsorship && '(sponsorship or "skilled worker")'].filter(Boolean).join(" "),
       ...(location ? { location, radiusKm: Math.round((distanceMiles ?? 10) * KM_IN_A_MILE) } : {}),
       ...(POSTED[postedWithinDays] ? { postedWithinDays: POSTED[postedWithinDays] } : {}),
@@ -30,12 +31,12 @@ export const indeed: JobSource = {
     (!jobType || Boolean(job.employmentType?.toLowerCase().includes(TYPES[jobType]))) &&
     (!visaSponsorship || job.visa === "offered"),
 
-  readJob(item) {
+  readJob(item, { country } = {}) {
     const title = readText(item.title);
     if (!title || item.expired === true) return null;
     const id = readText(item.id, 100);
     const company = item.companyDetails as { name?: unknown } | null | undefined;
-    const jobUrl = id && `https://uk.indeed.com/viewjob?jk=${encodeURIComponent(id)}`;
+    const jobUrl = id && `https://${ADDRESSES[websiteOf(country)] ?? websiteOf(country)}.indeed.com/viewjob?jk=${encodeURIComponent(id)}`;
     const description = readDescription(item.jobDescription);
     const known = new Set([...readLabels(item.benefits), ...readLabels(item.jobTypes)]);
     const labels = readLabels(item.attributes);
@@ -54,10 +55,14 @@ export const indeed: JobSource = {
       deadline: readTime(item.expirationDate),
       applyUrl: readLink(item.originalApplyUrl) ?? jobUrl,
       jobUrl,
-      visa: readVisa([description, ...labels, ...known].join("\n")),
+      visa: websiteOf(country) === "uk" ? readVisa([description, ...labels, ...known].join("\n")) : null,
     };
   },
 };
+
+const websiteOf = (country: CountryCode = "GB") => countryOf(country).indeed ?? "uk";
+/** Web addresses that do not start with the short name. */
+const ADDRESSES: Record<string, string> = { us: "www", my: "malaysia" };
 
 /** Lists here hold texts or { key, label }. */
 function readLabels(value: unknown): string[] {

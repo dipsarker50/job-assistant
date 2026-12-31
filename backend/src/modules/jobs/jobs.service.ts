@@ -11,6 +11,11 @@ import { type FoundJob, fingerprint, readDate, readLink, readText } from "./job.
 
 const PAGE_SIZE = 25;
 
+/** The terms of Himalayas do not allow showing its expired jobs. Those the user acted on stay. */
+const withoutExpired = (): Prisma.JobWhereInput => ({
+  NOT: { source: "himalayas", status: "open", deadline: { lt: new Date() } },
+});
+
 const listFields = {
   id: true,
   source: true,
@@ -93,6 +98,7 @@ export class JobsService {
     const matches = { contains: search, mode: "insensitive" } as const;
     const where: Prisma.JobWhereInput = {
       userId,
+      ...withoutExpired(),
       ...views[view],
       ...(source ? { source } : {}),
       ...(search ? { OR: [{ title: matches }, { company: matches }, { location: matches }] } : {}),
@@ -131,11 +137,11 @@ export class JobsService {
   async count(userId: string) {
     const { qualifyThreshold } = await this.settings.get(userId);
     return this.database.run(userId, async (tx) => {
-      const groups = await tx.job.groupBy({ by: ["status"], where: { userId }, _count: true });
+      const groups = await tx.job.groupBy({ by: ["status"], where: { userId, ...withoutExpired() }, _count: true });
       const of = (status: string) => groups.find((group) => group.status === status)?._count ?? 0;
       return {
-        new: await tx.job.count({ where: { userId, status: "open", seenAt: null } }),
-        qualified: await tx.job.count({ where: { userId, status: "open", score: { gte: qualifyThreshold } } }),
+        new: await tx.job.count({ where: { userId, ...withoutExpired(), status: "open", seenAt: null } }),
+        qualified: await tx.job.count({ where: { userId, ...withoutExpired(), status: "open", score: { gte: qualifyThreshold } } }),
         open: of("open"),
         applied: of("applied"),
         interview: of("interview"),

@@ -29,6 +29,7 @@ pnpm exec vitest run test/cvs.test.ts test/cv-files.test.ts & cvs=$!
 failed=0
 pnpm exec vitest run test/jobs.test.ts || failed=1
 wait "$cvs" || failed=1
+pnpm exec vitest run test/cv-search.test.ts || failed=1
 pnpm exec vitest run test/documents.test.ts || failed=1
 pnpm exec vitest run test/schedules.test.ts || failed=1
 # Optional extra check against the same copy, such as a browser walkthrough.

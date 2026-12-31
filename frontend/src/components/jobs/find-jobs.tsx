@@ -3,6 +3,7 @@
 import Link from "@/components/ui/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { CvSearchForm } from "@/components/jobs/cv-search-form";
 import { PasteJobForm } from "@/components/jobs/paste-job-form";
 import { SearchForm } from "@/components/jobs/search-form";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Tabs } from "@/components/ui/tabs";
 import type { CvSummary } from "@/types";
 
-const tabs = { search: "Search", paste: "Paste a job" };
+const tabs = { cv: "From my CV", search: "Search", paste: "Paste a job" };
 
 type Props = { cvs: CvSummary[]; variant?: ButtonVariant; className?: string };
 
@@ -20,9 +21,14 @@ export function FindJobs({ cvs, variant, className }: Props) {
   const router = useRouter();
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<keyof typeof tabs>("search");
+  const [tab, setTab] = useState<keyof typeof tabs>("cv");
   const ready = cvs.filter((cv) => cv.profileConfirmedAt);
   const close = () => setOpen(false);
+  const started = () => {
+    close();
+    if (path !== "/jobs") router.push("/jobs");
+    router.refresh();
+  };
 
   return (
     <>
@@ -45,16 +51,10 @@ export function FindJobs({ cvs, variant, className }: Props) {
         ) : (
           <>
             <Tabs label="How to add jobs" tabs={tabs} current={tab} onChange={setTab} />
-            {tab === "search" ? (
-              <SearchForm
-                cvs={ready}
-                onCancel={close}
-                onStarted={() => {
-                  close();
-                  if (path !== "/jobs") router.push("/jobs");
-                  router.refresh();
-                }}
-              />
+            {tab === "cv" ? (
+              <CvSearchForm cvs={ready} onCancel={close} onStarted={started} />
+            ) : tab === "search" ? (
+              <SearchForm cvs={ready} onCancel={close} onStarted={started} />
             ) : (
               <PasteJobForm
                 cvs={ready}

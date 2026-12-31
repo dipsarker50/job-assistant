@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, HttpException, Inject, Injectab
 import { UserDatabase } from "../../database/user-database.service.js";
 import type { SearchSchedule } from "../../generated/prisma/client.js";
 import { CvsService } from "../cvs/cvs.service.js";
-import type { CreateSearchDto, SearchFilters } from "../searches/dto/search.dto.js";
+import { type CreateSearchDto, fromColumns, toColumns } from "../searches/dto/search.dto.js";
 import { ApifyService } from "../searches/apify.service.js";
 import { SearchesService } from "../searches/searches.service.js";
 import { SettingsService } from "../settings/settings.service.js";
@@ -42,7 +42,7 @@ export class SchedulesService {
         select: {
           ...visibleFields,
           searches: {
-            select: { status: true, error: true, found: true, added: true, createdAt: true },
+            select: { status: true, error: true, found: true, added: true, leftOut: true, createdAt: true },
             orderBy: { createdAt: "desc" },
             take: 1,
           },
@@ -85,7 +85,7 @@ export class SchedulesService {
 
   /** An extra run that leaves the daily time as it is. */
   async runNow(userId: string, id: string) {
-    return this.searches.create(userId, toSearch(await this.require(userId, id)), id, async (tx) => {
+    return this.searches.create(userId, fromColumns(await this.require(userId, id)), id, async (tx) => {
       await tx.searchSchedule.updateMany({ where: { id, userId }, data: { error: null } });
     });
   }
@@ -103,7 +103,7 @@ export class SchedulesService {
     const nextRunAt = nextRun(schedule.time, timezone);
     const isStillDue = { id, userId, enabled: true, nextRunAt: { lte: new Date() } };
     try {
-      await this.searches.create(userId, toSearch(schedule), id, async (tx) => {
+      await this.searches.create(userId, fromColumns(schedule), id, async (tx) => {
         const { count } = await tx.searchSchedule.updateMany({
           where: isStillDue,
           data: { nextRunAt, error: null },
@@ -120,10 +120,10 @@ export class SchedulesService {
   }
 
   private async prepare(userId: string, input: SaveScheduleDto) {
-    const { source, keyword, maxJobs, cvId, time, enabled, email, ...filters } = input;
-    const cv = await this.cvs.getConfirmed(userId, cvId);
+    const { time, enabled, email, ...search } = input;
+    const cv = await this.cvs.getConfirmed(userId, search.cvId);
     const { timezone } = await this.settings.get(userId);
-    return { source, keyword, maxJobs, time, enabled, email, filters, cvId: cv.id, nextRunAt: nextRun(time, timezone) };
+    return { ...toColumns(search as CreateSearchDto), time, enabled, email, cvId: cv.id, nextRunAt: nextRun(time, timezone) };
   }
 
   private async require(userId: string, id: string): Promise<SearchSchedule> {
@@ -138,15 +138,4 @@ export class SchedulesService {
     );
     if (count === 0) throw new NotFoundException("Daily search not found");
   }
-}
-
-function toSearch({ source, keyword, maxJobs, cvId, filters }: SearchSchedule): CreateSearchDto {
-  // Only this service writes these columns, from a checked SaveScheduleDto.
-  return {
-    ...(filters as SearchFilters),
-    source: source as CreateSearchDto["source"],
-    keyword,
-    maxJobs,
-    cvId: cvId ?? undefined,
-  };
 }

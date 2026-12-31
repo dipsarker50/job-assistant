@@ -171,6 +171,8 @@ model Cv {
   /// Facts read from the CV. Nothing is tailored until the user confirms them.
   profile            Json?
   profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz
+  /// Job titles, skills and filters for finding jobs with this CV.
+  searchPlan         Json?            @map("search_plan")
   createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   versions           CvVersion[]
@@ -242,10 +244,14 @@ model JobSearch {
   /// running, done or failed
   status     String          @default("running")
   error      String?
+  /// For source "cv": every title and website, with its own Apify run.
+  runs       Json?
   /// Lets a restarted worker continue the same paid run.
   apifyRunId String?         @map("apify_run_id")
   found      Int             @default(0)
   added      Int             @default(0)
+  /// Found but not added, because other jobs fit the CV better.
+  leftOut    Int             @default(0) @map("left_out")
   createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
   finishedAt DateTime?       @map("finished_at") @db.Timestamptz
   /// When the user was told about the result of a daily search.

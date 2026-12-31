@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
+import { sourceNames } from "@/lib/jobs";
 
 const views = {
   all: "All jobs",
@@ -15,7 +16,8 @@ const views = {
   rejected: "Rejected",
   hidden: "Hidden",
 };
-const sources = { "": "All websites", linkedin: "LinkedIn", bdjobs: "Bdjobs", indeed: "Indeed UK", pasted: "Pasted" };
+const { cv: _, ...websites } = sourceNames;
+const sources = { "": "All websites", ...websites };
 const orders = { score: "Best match", newest: "Newest" };
 
 /** Filters live in the page address, so they work with the back button and bookmarks. */

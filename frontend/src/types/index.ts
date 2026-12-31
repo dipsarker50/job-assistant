@@ -76,9 +76,11 @@ export type Evaluation = {
   failedRequirement: string;
 };
 
+export type Website = "linkedin" | "bdjobs" | "indeed" | "glassdoor" | "bayt" | "himalayas";
+
 export type JobSummary = {
   id: string;
-  source: "linkedin" | "bdjobs" | "indeed" | "pasted";
+  source: Website | "pasted";
   title: string;
   company: string;
   location: string;
@@ -126,12 +128,15 @@ export type JobList = {
 
 export type JobSearch = {
   id: string;
-  source: "linkedin" | "bdjobs" | "indeed";
+  /** "cv" looks on several websites for jobs that fit a CV. */
+  source: "linkedin" | "bdjobs" | "indeed" | "cv";
   keyword: string;
   status: "running" | "done" | "failed";
   error: string | null;
   found: number;
   added: number;
+  /** Found, but other jobs fit the CV better. */
+  leftOut: number;
   createdAt: string;
 };
 
@@ -164,9 +169,37 @@ export type LetterDocument = DocumentSummary &
   InJob & { kind: "letter"; draft: { text: string; warnings: string[] } | null };
 export type JobDocument = CvDocument | LetterDocument | (DocumentSummary & InJob & { kind: "upload"; draft: null });
 
-/** What a search looks for. */
+/** Filters for finding jobs with a CV. Countries are codes such as "BD". */
+export type PlanFilters = {
+  /** Where the user lives. */
+  home: string;
+  /** Where the user wants to work. */
+  countries: string[];
+  remoteOnly: boolean;
+  remoteAbroad: boolean;
+  jobType: string;
+  level: string;
+  visaSponsorship: boolean;
+  without: string[];
+  postedWithinDays: number;
+};
+export type SearchPlan = { titles: string[]; skills: string[]; filters: PlanFilters };
+
+/** The saved plan of a CV, and what the form can offer. */
+export type SearchPlanChoices = {
+  plan: SearchPlan | null;
+  /** The facts were confirmed again after the plan was saved. */
+  outdated: boolean;
+  countries: { code: string; name: string; websites: Website[] }[];
+  /** US dollars for one job. */
+  prices: Partial<Record<Website, number>>;
+  titlesAtOnce: number;
+  jobsPerWebsite: number;
+};
+
+/** What a search for one job title looks for. */
 export type SearchChoices = {
-  source: JobSearch["source"];
+  source: "linkedin" | "bdjobs" | "indeed";
   keyword: string;
   maxJobs: number;
   filters: {
@@ -181,7 +214,9 @@ export type SearchChoices = {
   };
 };
 
-export type Schedule = SearchChoices & {
+type CvChoices = { source: "cv"; keyword: string; maxJobs: number; filters: SearchPlan };
+
+export type Schedule = (SearchChoices | CvChoices) & {
   id: string;
   cvId: string | null;
   /** For example "09:00", in the user's timezone. */
@@ -191,7 +226,7 @@ export type Schedule = SearchChoices & {
   nextRunAt: string;
   /** Why the last run could not start. */
   error: string | null;
-  searches: Pick<JobSearch, "status" | "error" | "found" | "added" | "createdAt">[];
+  searches: Pick<JobSearch, "status" | "error" | "found" | "added" | "leftOut" | "createdAt">[];
 };
 
 export type JobCounts = Record<"new" | "qualified" | "open" | "applied" | "interview" | "offer", number>;

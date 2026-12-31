@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const SOURCES = ["linkedin", "bdjobs", "indeed", "pasted"] as const;
+export const SOURCES = ["linkedin", "bdjobs", "indeed", "glassdoor", "bayt", "himalayas", "pasted"] as const;
 export type Source = (typeof SOURCES)[number];
 
 /** A job in one shape, whichever website it came from. */
