@@ -11,7 +11,11 @@ You review them and apply.
 
 ### [Open the app](https://jobassistant.dipsarker.dev)
 
-<a href="deployment/media/promo.mp4"><img src="deployment/media/promo.gif" width="800" alt="Short video of Job Assistant: jobs with scores, the reasons, a CV for each job and daily searches"></a>
+
+
+https://github.com/user-attachments/assets/9edd5d2f-ccd8-4412-b101-6f2dd5602ba2
+
+
 
 [Watch the promo with music (30 seconds)](deployment/media/promo.mp4)
 
@@ -19,7 +23,9 @@ You review them and apply.
 
 ## Demo
 
-<a href="deployment/media/demo.mp4"><img src="deployment/media/demo.png" width="800" alt="Play the demo video"></a>
+
+https://github.com/user-attachments/assets/100a0c5d-cf6d-4399-8da2-58eb513264be
+
 
 [Watch the demo with voice and subtitles (1 minute)](deployment/media/demo.mp4)
 
