@@ -1,114 +1,94 @@
-<div align="center">
+<p align="center">
+  <a href="https://jobassistant.dipsarker.dev"><img src="deployment/media/banner.png" width="100%" alt="Job Assistant. Find the jobs that fit your CV."></a>
+</p>
 
-<img src="frontend/public/icon-192.png" width="88" alt="">
+<p align="center">
+  <a href="https://jobassistant.dipsarker.dev"><b>Open the app</b></a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#full-demo">Full demo</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="#your-data">Your data</a>
+</p>
 
-# Job Assistant
-
-**Find the jobs that fit your CV.**
-
-Job Assistant searches job websites, checks every job against your CV and helps you write your documents.
-You review them and apply.
-
-### [Open the app](https://jobassistant.dipsarker.dev)
-
-
+Job Assistant searches several job websites, scores every job against your CV from 0 to 100, and shows
+what fits and what is missing. For the jobs you like, it helps you write a tailored CV and a cover
+letter. You review everything and apply yourself.
 
 https://github.com/user-attachments/assets/9edd5d2f-ccd8-4412-b101-6f2dd5602ba2
 
+## Features
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="deployment/media/find-jobs.png" width="100%" alt="Search form with job titles suggested from a CV">
+      <h3>Search from your CV</h3>
+      Get job titles and key skills suggested from your CV. Choose up to three countries, and add remote
+      jobs from others.
+    </td>
+    <td width="50%" valign="top">
+      <img src="deployment/media/jobs.png" width="100%" alt="List of jobs, each with its score">
+      <h3>A score for every job</h3>
+      Start with the best matches. The highest scores come first, with the next step for each job.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="deployment/media/job-score.png" width="100%" alt="What a job asks for, and whether it is in the CV">
+      <h3>Clear reasons</h3>
+      See what the job asks for, what your CV already shows and what is missing.
+    </td>
+    <td width="50%" valign="top">
+      <img src="deployment/media/cv-review.png" width="100%" alt="Original and new CV text side by side">
+      <h3>A CV for each job</h3>
+      Compare the original and new text, keep the changes you want and get a PDF in your own design.
+      For LaTeX CVs.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="deployment/media/letter.png" width="100%" alt="Cover letter in the editor">
+      <h3>Cover letters</h3>
+      Start from a letter based on the facts you confirmed. Edit every word before you make the PDF.
+    </td>
+    <td width="50%" valign="top">
+      <img src="deployment/media/daily.png" width="100%" alt="Daily search at 09:00">
+      <h3>Daily searches</h3>
+      Choose a time. The app looks for new jobs every day and emails you the good matches.
+    </td>
+  </tr>
+</table>
 
-[Watch the promo with music (30 seconds)](deployment/media/promo.mp4)
+**Also included:** status and notes for every job, several CVs with earlier versions, pasted job
+adverts, two-step login, light and dark mode, and a layout for phones.
 
-</div>
-
-## Demo
-
+## Full demo
 
 https://github.com/user-attachments/assets/100a0c5d-cf6d-4399-8da2-58eb513264be
 
+## Get started
 
-[Watch the demo with voice and subtitles (1 minute)](deployment/media/demo.mp4)
+[Create an account](https://jobassistant.dipsarker.dev/signup) and confirm your email. A short guide then
+leads you through three steps:
 
-## How it works
+| Step | What you need | Cost |
+|:--|:--|:--|
+| **1. Connect the job search** | An [Apify](https://apify.com) key | Free monthly plan available |
+| **2. Choose your AI** | A key from OpenRouter, Claude, Gemini or another provider | Free and paid models |
+| **3. Add your CV** | A PDF, Word or LaTeX file | Free |
 
-1. **Add your CV.** AI reads your skills and experience, and you check them.
-2. **Find jobs.** The app suggests job titles from your CV. You choose where you want to work.
-3. **See what fits.** Every job gets a score from 0 to 100, with the reasons.
-4. **Prepare your documents.** AI adapts your CV and writes a cover letter. You approve every change.
-5. **Apply.** You always apply yourself, and keep track of each job in the app.
+Tailored CVs need a LaTeX file. With PDF or Word, you apply with your own file and still get scores and
+cover letters.
 
-## What it can do
+## Your data
 
-### See at once what to do next
+- **Your keys** are saved encrypted and never shown again.
+- **Your CV facts** go to the AI provider you choose, to score jobs and write documents.
+- **Your applications** are always sent by you, never by the app.
+- **Your account** and its data can be deleted in Settings at any time.
 
-Home shows your new jobs, your best matches and your next step.
+---
 
-<img src="deployment/media/home.png" width="800" alt="Home with new jobs, numbers and next steps">
-
-### Find jobs from your CV
-
-- Job titles and key skills are suggested from your CV. You can change them.
-- Choose up to three countries, and add remote jobs from other countries.
-- Filter by job type, level and date, or leave out words you don't want.
-- You see the highest price of a search before you start it.
-- You can also search for one job title, or paste a job you found yourself.
-
-<img src="deployment/media/find-jobs.png" width="420" alt="Search form with job titles, skills and countries">
-
-### Every job gets a score
-
-The best matches come first. Search, filter and sort the list, and open a job beside it.
-
-<img src="deployment/media/jobs.png" width="800" alt="List of jobs with their scores">
-
-### Know why a job fits
-
-You see what the job asks for, what your CV already has and what is missing.
-
-<img src="deployment/media/job-score.png" width="640" alt="Score of a job with what is in the CV and what is not">
-
-### A CV for each job
-
-AI rewords your CV for the job and keeps your own design. The old and new text are side by side,
-and you decide which changes to use. The app then makes the PDF.
-
-<img src="deployment/media/cv-review.png" width="800" alt="Original and new text of a CV side by side">
-
-This works with LaTeX CVs. With a PDF or Word CV, you apply with your own file, and still get scores
-and cover letters.
-
-### A cover letter too
-
-AI writes it from the facts you confirmed. You can edit every word before the PDF is made.
-
-<img src="deployment/media/letter.png" width="640" alt="Cover letter in the editor">
-
-### New matches by email
-
-Daily searches look for new jobs at the time you choose, and email you the good matches.
-
-<img src="deployment/media/daily.png" width="800" alt="A daily search at 09:00">
-
-### And more
-
-- **Keep track:** set each job to applied, interview, offer or rejected, and add your own notes.
-- **Light and dark mode**, on computers and phones.
-- **Several CVs**, with earlier versions that you can restore.
-- **Two-step login**, and you can delete your account and data at any time.
-
-## What you need
-
-A setup guide leads you through this after you sign up:
-
-| | What | Cost |
-|---|---|---|
-| **Job search** | Your own Apify key | Has a free monthly plan |
-| **AI** | Your own key, for example from OpenRouter or Claude | Free and paid models |
-| **CV** | A PDF, Word or LaTeX file | |
-
-Your keys are saved encrypted and never shown again. To score jobs and write documents, the app sends
-the facts from your CV to the AI provider you choose.
-
-## For developers
-
-How to run, test and update the app: [deployment/README.md](deployment/README.md)
+<p align="center">
+  <sub>For developers: <a href="deployment/README.md">how to run, test and update Job Assistant</a></sub>
+</p>

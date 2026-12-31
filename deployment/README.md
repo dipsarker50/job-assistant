@@ -4,7 +4,7 @@
 |---|---|
 | `frontend/` | Next.js website. Talks to the backend through `/api` only. |
 | `backend/` | NestJS API. One folder per feature in `src/modules/`. |
-| `deployment/` | Docker Compose, Caddy, database setup and scripts. `media/` has the videos and pictures of the main README. |
+| `deployment/` | Docker Compose, Caddy, database setup and scripts. `media/` has the pictures of the main README. |
 
 First time only (creates `.env` with random secrets):
 
