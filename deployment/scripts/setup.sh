@@ -16,5 +16,15 @@ AUTH_DB_PASSWORD=$(openssl rand -hex 24)
 APP_DB_PASSWORD=$(openssl rand -hex 24)
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 CREDENTIALS_KEY=$(openssl rand -base64 32)
+
+# Real emails. Fill in both lines, then run: docker compose up -d --wait
+# Gmail needs an app password: https://myaccount.google.com/apppasswords
+# Empty: emails go to the test mailbox at http://localhost:8025
+SMTP_USER=''
+SMTP_PASSWORD=''
+# Only for other providers than Gmail:
+# SMTP_HOST=
+# SMTP_PORT=465
+# MAIL_FROM=
 EOF
 echo "Created $file"

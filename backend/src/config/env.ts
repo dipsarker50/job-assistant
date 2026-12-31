@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-const envSchema = z.object({
+/** Docker passes a setting that is not filled in as empty text. */
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
+const settings = z.object({
   PORT: z.coerce.number().default(4000),
   /** Public address of the website, e.g. http://localhost:3000 */
   APP_ORIGIN: z.url().transform((value) => new URL(value).origin),
@@ -19,11 +26,29 @@ const envSchema = z.object({
   AI_TEST_URL: z.url().optional(),
   /** Automated tests only: sends all Apify requests to a fake service. */
   APIFY_TEST_URL: z.url().optional(),
-  SMTP_HOST: z.string().min(1),
-  SMTP_PORT: z.coerce.number().default(1025),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASSWORD: z.string().optional(),
-  MAIL_FROM: z.string().default("Job Assistant <no-reply@localhost>"),
+  /** The email account that sends. Empty: emails go to the test mailbox. */
+  SMTP_USER: optional,
+  SMTP_PASSWORD: optional,
+  SMTP_HOST: optional,
+  SMTP_PORT: z.preprocess(
+    (value) => value || undefined,
+    z.coerce.number().int().min(1).max(65535).optional(),
+  ),
+  MAIL_FROM: optional,
+});
+
+const envSchema = settings.transform((env) => {
+  const user = env.SMTP_USER;
+  const host = env.SMTP_HOST ?? (user ? "smtp.gmail.com" : "mailpit");
+  return {
+    ...env,
+    SMTP_HOST: host,
+    SMTP_PORT: env.SMTP_PORT ?? (user ? 465 : 1025),
+    // Google shows app passwords in groups of four letters.
+    SMTP_PASSWORD:
+      host === "smtp.gmail.com" ? env.SMTP_PASSWORD?.replace(/\s/g, "") : env.SMTP_PASSWORD,
+    MAIL_FROM: env.MAIL_FROM ?? `Job Assistant <${user ?? "no-reply@localhost"}>`,
+  };
 });
 
 export type Env = z.infer<typeof envSchema>;

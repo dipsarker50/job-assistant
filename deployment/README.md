@@ -11,7 +11,6 @@ Then, from this folder:
 | Start, or update after code changes | `docker compose up -d --build --wait` |
 | Stop (keeps data) | `docker compose down` |
 | Read backend logs | `docker compose logs -f backend worker` |
-| Send real emails | `./scripts/setup-email.sh` |
 | Run all security tests on a temporary copy | `./scripts/test.sh` |
 | Fast unit tests | `cd ../backend && pnpm test` |
 
@@ -23,12 +22,15 @@ The `worker` starts them, so Docker must be running. If the computer was off at 
 time, each missed search runs once when it is back and has internet.
 
 ## Emails
-`./scripts/setup-email.sh` asks for your email account and sends a test email. For Gmail, turn on
-2-Step Verification and create an app password at https://myaccount.google.com/apppasswords.
+1. For Gmail, turn on 2-Step Verification and create an app password at
+   https://myaccount.google.com/apppasswords.
+2. Fill in `SMTP_USER` (the email address) and `SMTP_PASSWORD` (the app password) in `.env`.
+3. Run `docker compose up -d --wait`.
+4. On the website, open Settings, Job alerts, and click "Send test email".
+
 An email that cannot be sent is tried again every 15 minutes, for up to two days.
 
-To go back to the test mailbox, delete the lines that start with `SMTP_` and `MAIL_FROM` from
-`.env` and run `docker compose up -d --wait backend worker`.
+To go back to the test mailbox, empty both lines and run the same command.
 
 ## The CV compiler
 `latex/` compiles CVs from strangers, so it has no internet, secrets or shared folders.

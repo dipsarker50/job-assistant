@@ -52,11 +52,11 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       CREDENTIALS_KEY: ${CREDENTIALS_KEY}
       LATEX_URL: http://latex:8080
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-Job Assistant <no-reply@localhost>}
+      MAIL_FROM: ${MAIL_FROM:-}
     networks: [web, data, latex]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -135,7 +135,7 @@ services:
       retries: 12
     mem_limit: 512m
 
-  # Catches all email on this computer. Replace with a real provider at launch.
+  # Catches all email on this computer until SMTP_USER is filled in in .env.
   mailpit:
     <<: *hardened
     image: axllent/mailpit:latest
