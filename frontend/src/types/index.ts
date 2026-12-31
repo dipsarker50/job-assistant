@@ -1,6 +1,6 @@
 export type User = { name: string; email: string; twoFactorEnabled: boolean };
 
-export type AiProvider = "openrouter" | "openai" | "deepinfra";
+export type AiProvider = "openrouter" | "openai" | "deepinfra" | "gemini" | "claude";
 export type Provider = "apify" | AiProvider;
 
 export type Credential = { provider: Provider; lastFour: string; updatedAt: string };

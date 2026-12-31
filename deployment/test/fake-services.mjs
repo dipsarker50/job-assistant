@@ -69,7 +69,7 @@ function answer(instructions, content) {
 }
 
 createServer(async (request, response) => {
-  const key = request.headers.authorization ?? "";
+  const key = request.headers.authorization ?? request.headers["x-api-key"] ?? "";
   const { pathname: path } = new URL(request.url, "http://x");
   let text = "";
   for await (const part of request) text += part;
@@ -91,6 +91,26 @@ createServer(async (request, response) => {
     if (user.content.includes("SLOW-ANSWER")) await new Promise((resolve) => setTimeout(resolve, 8_000));
     const content = key.includes("nonsense") ? "I cannot do that" : answer(system.content, user.content);
     return send(200, { choices: [{ message: { content } }] });
+  }
+
+  // Claude's own API.
+  if (path === "/v1/models") {
+    return send(200, { data: [{ type: "model", id: "test/claude-b" }, { type: "model", id: "test/claude-a" }], has_more: false });
+  }
+  if (path === "/v1/messages") {
+    if (key.includes("nocredit")) {
+      return send(400, { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low" } });
+    }
+    const text = key.includes("nonsense") ? "I cannot do that" : answer(body.system, body.messages[0].content);
+    const declined = key.includes("declined");
+    return send(200, {
+      type: "message",
+      role: "assistant",
+      model: body.model,
+      stop_reason: declined ? "refusal" : "end_turn",
+      content: declined ? [] : [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    });
   }
 
   const [, kind, id, part] = path.split("/");

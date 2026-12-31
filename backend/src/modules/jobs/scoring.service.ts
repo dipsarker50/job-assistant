@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
 import { UserDatabase } from "../../database/user-database.service.js";
-import { AiService, AiSetupError } from "../ai/ai.service.js";
+import { AiSetupError } from "../ai/ai-problems.js";
+import { AiService } from "../ai/ai.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
 
 const AT_ONCE = 4;

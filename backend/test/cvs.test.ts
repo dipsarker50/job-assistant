@@ -109,6 +109,35 @@ describe("reading facts with AI", () => {
       expect(backendLogs()).not.toContain(key);
     }
   });
+
+  it.each([
+    ["gemini", "test/model-a"],
+    ["claude", "test/claude-a"],
+  ])("also works with %s", async (aiProvider, aiModel) => {
+    const [cv] = await send<Cv[]>(bob, "GET", "/cvs");
+    await send(bob, "PUT", `/credentials/${aiProvider}`, { secret: "test-working-key-123" });
+    expect(await send(bob, "GET", `/ai/models/${aiProvider}`)).toContain(aiModel);
+    await send(bob, "PUT", "/settings", { aiProvider, aiModel });
+    const { profile } = await send<{ profile: { skills: string[] } }>(bob, "POST", `/cvs/${cv!.id}/profile/extract`, undefined, 201);
+    expect(profile.skills).toEqual(["Python", "SQL"]);
+  });
+
+  it("explains Claude's problems without leaking the key", async () => {
+    const [cv] = await send<Cv[]>(bob, "GET", "/cvs");
+    for (const [key, message] of [
+      ["claude-test-rejected-key-1", /Claude did not accept your key/],
+      ["claude-test-nocredit-key-1", /no credit left/],
+      ["claude-test-declined-key-1", /Claude declined/],
+      ["claude-test-nonsense-key-1", /could not be used/],
+      ["claude-test-redirect-key-1", /Claude did not answer/],
+    ] as const) {
+      await send(bob, "PUT", "/credentials/claude", { secret: key });
+      const reply = await send<{ message: string }>(bob, "POST", `/cvs/${cv!.id}/profile/extract`, undefined, 422);
+      expect(reply.message).toMatch(message);
+      expect(reply.message).not.toContain(key);
+      expect(backendLogs()).not.toContain(key);
+    }
+  });
 });
 
 describe("keeping CVs private", () => {

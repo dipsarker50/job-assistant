@@ -12,6 +12,8 @@ const names: Record<AiProvider, string> = {
   openrouter: "OpenRouter",
   openai: "OpenAI",
   deepinfra: "DeepInfra",
+  gemini: "Google Gemini",
+  claude: "Claude",
 };
 
 type Props = { credentials: Credential[]; settings: Settings };
