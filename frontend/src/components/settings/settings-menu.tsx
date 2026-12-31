@@ -6,6 +6,7 @@ const items = {
   keys: "API keys",
   model: "AI model",
   backup: "Backup AI",
+  alerts: "Job alerts",
   preferences: "Preferences",
   "two-step": "Two-step login",
   password: "Password",

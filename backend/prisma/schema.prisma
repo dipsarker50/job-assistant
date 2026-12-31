@@ -110,16 +110,23 @@ model RateLimit {
 // ---------- User-owned tables: protected by row-level security ----------
 
 model UserSettings {
-  userId           String   @id @map("user_id")
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  timezone         String   @default("Asia/Dhaka")
-  qualifyThreshold Int      @default(50) @map("qualify_threshold")
-  aiProvider       String?  @map("ai_provider")
-  aiModel          String?  @map("ai_model")
+  userId           String    @id @map("user_id")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timezone         String    @default("Asia/Dhaka")
+  qualifyThreshold Int       @default(50) @map("qualify_threshold")
+  aiProvider       String?   @map("ai_provider")
+  aiModel          String?   @map("ai_model")
   /// Used when the main AI fails. Both are empty when there is no backup.
-  backupProvider   String?  @map("backup_provider")
-  backupModel      String?  @map("backup_model")
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  backupProvider   String?   @map("backup_provider")
+  backupModel      String?   @map("backup_model")
+  /// Where job alerts go. Empty: to the login email.
+  alertEmail       String?   @map("alert_email")
+  /// Waits for its owner to click the link that was sent to it.
+  newAlertEmail    String?   @map("new_alert_email")
+  /// SHA-256 of the code in that link.
+  alertCodeHash    String?   @map("alert_code_hash")
+  alertCodeExpires DateTime? @map("alert_code_expires") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("user_settings")
 }

@@ -1,9 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { ENV, type Env } from "../../config/env.js";
 import { QueueService } from "../../queue/queue.service.js";
-import { AuthDatabase } from "../../database/auth-database.service.js";
 import { UserDatabase } from "../../database/user-database.service.js";
 import { MailService } from "../mail/mail.service.js";
+import { AlertEmailService } from "../settings/alert-email.service.js";
 
 const LISTED = 10;
 const TRY_AGAIN_MS = 15 * 60_000;
@@ -33,7 +33,7 @@ export class AlertsService {
   constructor(
     @Inject(ENV) private readonly env: Env,
     @Inject(UserDatabase) private readonly database: UserDatabase,
-    @Inject(AuthDatabase) private readonly auth: AuthDatabase,
+    @Inject(AlertEmailService) private readonly alertEmail: AlertEmailService,
     @Inject(QueueService) private readonly queue: QueueService,
     @Inject(MailService) private readonly mail: MailService,
   ) {}
@@ -88,11 +88,11 @@ export class AlertsService {
       return claimed;
     });
     if (results.length === 0) return;
-    const user = await this.auth.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    if (!user) return;
+    const address = await this.alertEmail.addressOf(userId);
+    if (!address) return;
     for (const result of results) {
       const { subject, text } = writeAlert(result, this.env.APP_ORIGIN);
-      if (await this.mail.deliver(user.email, subject, text)) continue;
+      if (await this.mail.deliver(address, subject, text)) continue;
       await this.database.run(userId, (tx) =>
         tx.jobSearch.updateMany({ where: { id: result.id, userId }, data: { notifiedAt: null } }),
       );

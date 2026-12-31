@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PLAIN } from "../src/modules/cvs/latex/samples.js";
-import { crash, emailsTo, inContainer, plugIn, send, signUp, sql, unplug, type Visitor } from "./helpers.js";
+import { crash, emailsTo, inContainer, linkFromEmail, plugIn, send, signUp, sql, unplug, type Visitor } from "./helpers.js";
 
 type Schedule = {
   id: string;
@@ -136,6 +136,9 @@ describe("daily searches", () => {
     try {
       makeDue(id);
       await until(async () => Number(sql("portal_owner", `SELECT count(*) ${waiting}`)), (count) => count === 1);
+      await send(carol, "POST", "/settings/alert-email", { email: "carol.other@example.com" }, 422);
+      await send(carol, "POST", "/settings/alert-email/test", undefined, 422);
+      expect(await send(carol, "GET", "/settings")).toMatchObject({ alertEmail: null, newAlertEmail: null });
     } finally {
       execFileSync("docker", ["start", "job-portal-test-mailpit-1"]);
     }
@@ -178,6 +181,60 @@ describe("daily searches", () => {
     await send(bob, "POST", "/schedules", { ...DAILY, maxJobs: 500 }, 400);
     const replies = await Promise.all(Array.from({ length: 8 }, () => bob.request("POST", "/api/schedules", DAILY)));
     expect(replies.filter((reply) => reply.status === 201)).toHaveLength(5);
+  });
+});
+
+describe("the address for alerts", () => {
+  const settings = (visitor: Visitor) =>
+    send<{ alertEmail: string | null; newAlertEmail: string | null }>(visitor, "GET", "/settings");
+  const ask = (visitor: Visitor, email: string, status = 204) =>
+    send(visitor, "POST", "/settings/alert-email", { email }, status);
+  const codeFor = async (email: string) =>
+    new URL(await linkFromEmail(email, "Confirm this address")).searchParams.get("alertCode")!;
+  const confirm = (visitor: Visitor, code: string, status = 204) =>
+    send(visitor, "POST", "/settings/alert-email/confirm", { code }, status);
+
+  it("is used only after its owner confirms it", async () => {
+    const dave = await prepare("dave.daily@example.com");
+    await ask(dave, "dave.alerts@example.com");
+    expect(await settings(dave)).toMatchObject({ alertEmail: null, newAlertEmail: "dave.alerts@example.com" });
+    await send(dave, "POST", "/settings/alert-email/test", undefined, 204);
+    expect(await emailsTo("dave.daily@example.com", "Test email")).toHaveLength(1);
+
+    const code = await codeFor("dave.alerts@example.com");
+    expect(sql("portal_owner", "SELECT alert_code_hash FROM user_settings WHERE new_alert_email IS NOT NULL")).not.toContain(code);
+    await confirm(alice, code, 400);
+    await confirm(dave, "wrong", 400);
+    await confirm(dave, code);
+    await confirm(dave, code, 400);
+    expect(await settings(dave)).toMatchObject({ alertEmail: "dave.alerts@example.com", newAlertEmail: null });
+
+    makeDue(await add(dave));
+    const alerts = () => emailsTo("dave.alerts@example.com", "new jobs for you");
+    expect(await until(alerts, (found) => found.length > 0)).toHaveLength(1);
+    expect(await emailsTo("dave.daily@example.com", "new jobs for you")).toEqual([]);
+
+    await send(dave, "DELETE", "/settings/alert-email", undefined, 204);
+    expect((await settings(dave)).alertEmail).toBeNull();
+  }, 120_000);
+
+  it("refuses old links, bad addresses and too many emails", async () => {
+    await ask(alice, "not-an-address", 400);
+    await ask(alice, "a@example.com, b@example.com", 400);
+    await send(alice, "PUT", "/settings", { alertEmail: "unconfirmed@example.com" });
+    expect((await settings(alice)).alertEmail).toBeNull();
+
+    await ask(alice, "first.alerts@example.com");
+    await ask(alice, "second.alerts@example.com");
+    await confirm(alice, await codeFor("first.alerts@example.com"), 400);
+    sql("portal_owner", "UPDATE user_settings SET alert_code_expires = now() WHERE new_alert_email = 'second.alerts@example.com'");
+    await confirm(alice, await codeFor("second.alerts@example.com"), 400);
+
+    const replies = await Promise.all(
+      Array.from({ length: 6 }, () => alice.request("POST", "/api/settings/alert-email/test")),
+    );
+    expect(replies.filter(({ status }) => status === 204)).toHaveLength(3);
+    expect(replies.filter(({ status }) => status === 429)).toHaveLength(3);
   });
 });
 

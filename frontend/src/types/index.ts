@@ -12,6 +12,10 @@ export type Settings = {
   aiModel: string | null;
   backupProvider: AiProvider | null;
   backupModel: string | null;
+  /** Null: job alerts go to the login email. */
+  alertEmail: string | null;
+  /** Waits until its owner confirms it. */
+  newAlertEmail: string | null;
 };
 
 export type CvVersion = {

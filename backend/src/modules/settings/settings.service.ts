@@ -11,6 +11,8 @@ const visibleFields = {
   aiModel: true,
   backupProvider: true,
   backupModel: true,
+  alertEmail: true,
+  newAlertEmail: true,
 } as const;
 
 @Injectable()
