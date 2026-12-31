@@ -10,6 +10,8 @@ function isTimezone(value: string): boolean {
   }
 }
 
+const modelSchema = z.string().regex(/^[\w.:\/@~-]{1,200}$/, "Unknown AI model");
+
 /** Settings that are left out stay as they are. */
 export const updateSettingsSchema = z
   .object({
@@ -19,7 +21,10 @@ export const updateSettingsSchema = z
       .min(0, "Score must be 0 or more")
       .max(100, "Score must be 100 or less"),
     aiProvider: aiProviderSchema,
-    aiModel: z.string().regex(/^[\w.:\/@-]{1,200}$/, "Unknown AI model"),
+    aiModel: modelSchema,
+    /** Null turns the backup off. */
+    backupProvider: aiProviderSchema.nullable(),
+    backupModel: modelSchema.nullable(),
   })
   .partial();
 export type UpdateSettingsDto = z.infer<typeof updateSettingsSchema>;

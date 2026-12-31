@@ -4,7 +4,7 @@ import { z } from "zod";
  * A fixed list. Users never supply a web address, so the server cannot be
  * tricked into calling internal services.
  */
-export const AI_PROVIDERS = ["openrouter", "openai", "deepinfra", "gemini", "claude"] as const;
+export const AI_PROVIDERS = ["openrouter", "openai", "deepinfra", "gemini", "claude", "tokenharbor"] as const;
 export const PROVIDERS = ["apify", ...AI_PROVIDERS] as const;
 
 export const providerSchema = z.enum(PROVIDERS, "Unknown provider");

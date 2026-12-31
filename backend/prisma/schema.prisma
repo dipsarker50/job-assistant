@@ -116,6 +116,9 @@ model UserSettings {
   qualifyThreshold Int      @default(50) @map("qualify_threshold")
   aiProvider       String?  @map("ai_provider")
   aiModel          String?  @map("ai_model")
+  /// Used when the main AI fails. Both are empty when there is no backup.
+  backupProvider   String?  @map("backup_provider")
+  backupModel      String?  @map("backup_model")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("user_settings")

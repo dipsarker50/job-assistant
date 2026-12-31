@@ -68,6 +68,15 @@ function answer(instructions, content) {
   return "```json\n" + JSON.stringify(profile) + "\n```";
 }
 
+const limitEnds = new Map();
+/** "always-limited" never ends. "limited" ends a few seconds after its first use. */
+function limitEnd(key) {
+  if (key.includes("always-limited")) return Date.now() + 3_600_000;
+  if (!key.includes("limited")) return 0;
+  if (!limitEnds.has(key)) limitEnds.set(key, Date.now() + 8_000);
+  return limitEnds.get(key);
+}
+
 createServer(async (request, response) => {
   const key = request.headers.authorization ?? request.headers["x-api-key"] ?? "";
   const { pathname: path } = new URL(request.url, "http://x");
@@ -86,7 +95,14 @@ createServer(async (request, response) => {
   }
 
   if (path === "/models") return send(200, { data: [{ id: "test/model-b" }, { id: "test/model-a" }] });
+  if (path === "/key") return send(200, { data: {} });
   if (path === "/chat/completions") {
+    // Only OpenRouter knows this setting, and it must always be sent there.
+    if (key.includes("openrouter") !== (body.provider?.data_collection === "deny")) return send(400, {});
+    if (limitEnd(key) > Date.now()) {
+      response.setHeader("x-ratelimit-reset", String(limitEnd(key)));
+      return send(429, { error: { message: "Sponsored: buy more" } });
+    }
     const [system, user] = body.messages;
     if (user.content.includes("SLOW-ANSWER")) await new Promise((resolve) => setTimeout(resolve, 8_000));
     const content = key.includes("nonsense") ? "I cannot do that" : answer(system.content, user.content);

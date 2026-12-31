@@ -50,8 +50,11 @@ export class QueueService implements OnModuleInit, OnApplicationShutdown {
     await this.boss.createQueue("score", { ...options, policy: "stately", expireInSeconds: 7_200 });
   }
 
-  async send<Name extends keyof Messages>(name: Name, message: Messages[Name]): Promise<void> {
-    await this.boss.send(name, message, { singletonKey: name === "score" ? message.userId : undefined });
+  async send<Name extends keyof Messages>(name: Name, message: Messages[Name], startAfter?: Date): Promise<void> {
+    await this.boss.send(name, message, {
+      singletonKey: name === "score" ? message.userId : undefined,
+      startAfter,
+    });
   }
 
   async work<Name extends keyof Messages>(

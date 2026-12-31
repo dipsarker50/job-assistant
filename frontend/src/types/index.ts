@@ -1,6 +1,6 @@
 export type User = { name: string; email: string; twoFactorEnabled: boolean };
 
-export type AiProvider = "openrouter" | "openai" | "deepinfra" | "gemini" | "claude";
+export type AiProvider = "openrouter" | "openai" | "deepinfra" | "gemini" | "claude" | "tokenharbor";
 export type Provider = "apify" | AiProvider;
 
 export type Credential = { provider: Provider; lastFour: string; updatedAt: string };
@@ -10,6 +10,8 @@ export type Settings = {
   qualifyThreshold: number;
   aiProvider: AiProvider | null;
   aiModel: string | null;
+  backupProvider: AiProvider | null;
+  backupModel: string | null;
 };
 
 export type CvVersion = {
@@ -100,6 +102,7 @@ export type JobList = {
   pageSize: number;
   qualifyThreshold: number;
   waitingForScore: number;
+  scoringNote: string | null;
   failedScores: number;
 };
 

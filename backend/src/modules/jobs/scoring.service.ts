@@ -1,11 +1,19 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { Inject, Injectable, Logger, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
 import { UserDatabase } from "../../database/user-database.service.js";
-import { AiSetupError } from "../ai/ai-problems.js";
+import { AiLimitError, AiSetupError } from "../ai/ai-problems.js";
 import { AiService } from "../ai/ai.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
 
 const AT_ONCE = 4;
+const LIMIT_NOTE = "Your AI limit is reached. Scoring will continue by itself.";
+const MINUTE = 60_000;
+/** Checking again this often notices a new key or model soon. */
+const LONGEST_WAIT = 15 * MINUTE;
+const SHORTEST_WAIT = 5_000;
+/** How many minutes to wait when the provider does not say when its limit ends. */
+const BLIND_WAITS = 3;
 
 const INSTRUCTIONS = `You are a strict but practical evaluator. Judge how well a candidate matches a job.
 
@@ -65,8 +73,12 @@ export class ScoringService {
     @Inject(CvsService) private readonly cvs: CvsService,
   ) {}
 
-  /** Scores every waiting job of one user. Safe to run again after a crash. */
-  async scoreWaiting(userId: string): Promise<void> {
+  /**
+   * Scores every waiting job of one user. Safe to run again after a crash.
+   * Returns when to continue if the AI's limit is reached first.
+   */
+  async scoreWaiting(userId: string): Promise<Date | undefined> {
+    let blindWaits = 0;
     for (;;) {
       const jobs = await this.database.run(userId, (tx) =>
         tx.job.findMany({
@@ -87,10 +99,31 @@ export class ScoringService {
           },
         }),
       );
-      if (jobs.length === 0) return;
+      if (jobs.length === 0) return undefined;
       const problems = await Promise.all(jobs.map((job) => this.scoreOne(userId, job)));
       const setup = problems.find((problem) => problem instanceof AiSetupError);
-      if (setup) return this.fail(userId, setup.message);
+      if (setup) {
+        await this.fail(userId, setup.message);
+        return undefined;
+      }
+      const limit = problems.find((problem) => problem instanceof AiLimitError);
+      if (!limit) {
+        blindWaits = 0;
+        continue;
+      }
+      if (!limit.retryAt && blindWaits === BLIND_WAITS) {
+        await this.fail(userId, limit.message);
+        return undefined;
+      }
+      await this.database.run(userId, (tx) =>
+        tx.job.updateMany({ where: { userId, scoring: "pending" }, data: { scoringError: LIMIT_NOTE } }),
+      );
+      if (limit.retryAt) {
+        const wait = Math.min(Math.max(limit.retryAt.getTime() - Date.now(), SHORTEST_WAIT), LONGEST_WAIT);
+        return new Date(Date.now() + wait);
+      }
+      blindWaits++;
+      await sleep(MINUTE);
     }
   }
 
@@ -110,6 +143,8 @@ export class ScoringService {
       );
       return null;
     } catch (problem) {
+      // The job keeps waiting.
+      if (problem instanceof AiLimitError) return problem;
       const expected = problem instanceof UnprocessableEntityException;
       if (!expected) this.logger.error(`Scoring failed: ${problem instanceof Error ? problem.name : "unknown"}`);
       await this.fail(userId, expected ? problem.message : "Something went wrong. Please try again.", id);

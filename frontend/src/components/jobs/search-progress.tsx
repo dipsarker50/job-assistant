@@ -9,9 +9,9 @@ import { sourceNames } from "@/lib/jobs";
 import { useAction } from "@/lib/use-action";
 import type { JobSearch } from "@/types";
 
-type Props = { searches: JobSearch[]; waiting: number; failed: number };
+type Props = { searches: JobSearch[]; waiting: number; note: string | null; failed: number };
 
-export function SearchProgress({ searches, waiting, failed }: Props) {
+export function SearchProgress({ searches, waiting, note, failed }: Props) {
   const router = useRouter();
   const action = useAction();
   const running = searches.some((search) => search.status === "running");
@@ -27,7 +27,7 @@ export function SearchProgress({ searches, waiting, failed }: Props) {
       <RefreshWhile active={running || waiting > 0} />
       <h2 className="font-semibold">Recent searches</h2>
       <div aria-live="polite">
-        {waiting > 0 && <p className="mt-2">Scoring {waiting} more…</p>}
+        {waiting > 0 && <p className="mt-2">{note ? `${waiting} waiting. ${note}` : `Scoring ${waiting} more…`}</p>}
         {failed > 0 && (
           <div className="mt-2 grid justify-items-start gap-2">
             <p className="text-danger">{failed} could not be scored. Open one to see why.</p>

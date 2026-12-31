@@ -62,6 +62,6 @@ async function explainErrors<T>(work: () => Promise<T>): Promise<T> {
     if (!(error instanceof Anthropic.APIError) || !error.status) throw error;
     // An empty balance can also arrive as a general "bad request".
     const noCredit = error.status === 400 && /credit balance/i.test(error.message);
-    throw aiProblem(NAME, noCredit ? 402 : error.status);
+    throw aiProblem(NAME, noCredit ? 402 : error.status, error.headers);
   }
 }

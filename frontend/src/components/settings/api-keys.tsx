@@ -16,6 +16,7 @@ const providers: { id: Provider; name: string; use: string }[] = [
   { id: "deepinfra", name: "DeepInfra", use: "AI" },
   { id: "gemini", name: "Google Gemini", use: "AI" },
   { id: "claude", name: "Claude", use: "AI" },
+  { id: "tokenharbor", name: "TokenHarbor", use: "AI" },
 ];
 
 export function ApiKeys({ credentials }: { credentials: Credential[] }) {

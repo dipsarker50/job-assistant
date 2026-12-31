@@ -15,7 +15,7 @@ type Job = {
   jobUrl: string | null;
   appliedAt: string | null;
 };
-type List = { items: Job[]; total: number; waitingForScore: number; failedScores: number };
+type List = { items: Job[]; total: number; waitingForScore: number; scoringNote: string | null; failedScores: number };
 
 const PROFILE = { skills: ["Python"], experience: [], education: [], projects: [], other: [] };
 const POST = "We need a developer who knows SQL well. Send your application before the end of January.";
@@ -161,6 +161,22 @@ describe("organising jobs", () => {
     await settle(alice);
     expect(await send<Job>(alice, "GET", `/jobs/${job!.id}`)).toMatchObject({ scoring: "done", score: 82 });
   }, 40_000);
+});
+
+describe("reaching the AI's limit", () => {
+  it("waits, says so, and continues by itself, even after a crash", async () => {
+    // An earlier test leaves a job that could not be scored.
+    const { items: [job], failedScores } = await jobs(alice, "view=qualified");
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-limited-key-1" });
+    await send(alice, "POST", `/jobs/${job!.id}/score`, {}, 204);
+    await expect.poll(async () => (await jobs(alice)).scoringNote, { timeout: 15_000, interval: 300 }).toMatch(/continue by itself/);
+    expect(await jobs(alice)).toMatchObject({ waitingForScore: 1, failedScores });
+    crash("worker");
+    await settle(alice, 60);
+    expect(await send<Job>(alice, "GET", `/jobs/${job!.id}`)).toMatchObject({ scoring: "done", score: 82, scoringError: null });
+    expect((await jobs(alice)).scoringNote).toBeNull();
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-working-key-123" });
+  }, 90_000);
 });
 
 describe("keeping jobs private", () => {

@@ -27,6 +27,9 @@ export default async function SettingsPage() {
       <Section title="AI model" description="Reads your CV, scores jobs and tailors text.">
         <AiModel credentials={credentials} settings={settings} />
       </Section>
+      <Section title="Backup AI" description="Optional. Used when your main AI fails or reaches its limit.">
+        <AiModel credentials={credentials} settings={settings} backup />
+      </Section>
       <Section title="Preferences" description="Used for daily searches and job scores.">
         <Preferences settings={settings} />
       </Section>

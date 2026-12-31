@@ -60,7 +60,7 @@ export default async function JobsPage({ searchParams }: Props) {
       </section>
       <aside className="grid content-start gap-6 max-lg:order-first">
         <FindJobs cvs={cvs} />
-        <SearchProgress searches={searches} waiting={jobs.waitingForScore} failed={jobs.failedScores} />
+        <SearchProgress searches={searches} waiting={jobs.waitingForScore} note={jobs.scoringNote} failed={jobs.failedScores} />
       </aside>
     </div>
   );

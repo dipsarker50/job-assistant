@@ -9,6 +9,8 @@ const visibleFields = {
   qualifyThreshold: true,
   aiProvider: true,
   aiModel: true,
+  backupProvider: true,
+  backupModel: true,
 } as const;
 
 @Injectable()

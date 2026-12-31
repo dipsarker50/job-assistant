@@ -38,7 +38,11 @@ export function ScoreCard({ job, cvs, threshold }: Props) {
           {job.cv && <p className="text-muted">{job.cv.name}</p>}
         </div>
       </div>
-      <Notice error={job.scoringError} />
+      {job.scoring === "pending" ? (
+        job.scoringError && <p className="text-muted">{job.scoringError}</p>
+      ) : (
+        <Notice error={job.scoringError} />
+      )}
       {evaluation && (
         <>
           {evaluation.failedRequirement && (

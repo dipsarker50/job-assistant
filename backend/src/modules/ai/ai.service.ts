@@ -4,7 +4,7 @@ import { ENV, type Env } from "../../config/env.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import type { AiProvider } from "../credentials/dto/save-credential.dto.js";
 import { SettingsService } from "../settings/settings.service.js";
-import { AiSetupError, aiProblem } from "./ai-problems.js";
+import { AiKeyError, AiSetupError, aiProblem, bothFailed } from "./ai-problems.js";
 import { askClaude, type ClaudeAccess, listClaudeModels } from "./claude.js";
 
 /** Providers that copy OpenAI's API. Claude has its own, in claude.ts. */
@@ -13,7 +13,10 @@ const PROVIDERS: Record<Exclude<AiProvider, "claude">, { name: string; url: stri
   openai: { name: "OpenAI", url: "https://api.openai.com/v1" },
   deepinfra: { name: "DeepInfra", url: "https://api.deepinfra.com/v1/openai" },
   gemini: { name: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  tokenharbor: { name: "TokenHarbor", url: "https://tokenharbor.ai/v1" },
 };
+/** OpenRouter passes questions on. This leaves out companies that collect them. */
+const PRIVATE_ONLY = { provider: { data_collection: "deny" } };
 const ANSWER_TIMEOUT_MS = 120_000;
 const LIST_TIMEOUT_MS = 15_000;
 
@@ -33,25 +36,49 @@ export class AiService {
     if (provider === "claude") {
       return (await this.withClaude(userId, LIST_TIMEOUT_MS, listClaudeModels)).sort();
     }
+    // OpenRouter shows its models to everyone, so that alone proves nothing about the key.
+    if (provider === "openrouter") await this.call(userId, provider, "/key", undefined, LIST_TIMEOUT_MS);
     const reply = await this.call(userId, provider, "/models", undefined, LIST_TIMEOUT_MS);
     const { data } = reply as { data?: { id?: unknown }[] };
     const ids = (data ?? []).map((model) => model.id).filter((id): id is string => typeof id === "string");
-    return (provider === "gemini" ? geminiTextModels(ids) : ids).sort();
+    return freeFirst(provider === "gemini" ? geminiTextModels(ids) : ids);
   }
 
-  /** Asks a question and checks that the answer has the expected shape. Tries twice. */
+  /** Asks the user's main AI, then their backup if they chose one, for an answer in the expected shape. */
   async askForJson<T>(
     userId: string,
     schema: ZodType<T>,
     instructions: string,
     content: string,
   ): Promise<T> {
-    const { aiProvider, aiModel } = await this.settings.get(userId);
+    const { aiProvider, aiModel, backupProvider, backupModel } = await this.settings.get(userId);
     if (!aiProvider || !aiModel) {
       throw new AiSetupError("Choose an AI provider and model in Settings first");
     }
+    try {
+      return await this.askOne(userId, aiProvider as AiProvider, aiModel, schema, instructions, content);
+    } catch (problem) {
+      const expected = problem instanceof UnprocessableEntityException && !(problem instanceof AiKeyError);
+      if (!expected || !backupProvider || !backupModel) throw problem;
+      try {
+        return await this.askOne(userId, backupProvider as AiProvider, backupModel, schema, instructions, content);
+      } catch (backupProblem) {
+        throw bothFailed(problem, backupProblem);
+      }
+    }
+  }
+
+  /** Tries twice, because a model sometimes breaks the requested shape. */
+  private async askOne<T>(
+    userId: string,
+    provider: AiProvider,
+    model: string,
+    schema: ZodType<T>,
+    instructions: string,
+    content: string,
+  ): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const answer = await this.ask(userId, aiProvider as AiProvider, aiModel, instructions, content);
+      const answer = await this.ask(userId, provider, model, instructions, content);
       const result = schema.safeParse(parseJson(answer));
       if (result.success) return result.data;
     }
@@ -74,7 +101,8 @@ export class AiService {
       { role: "system", content: instructions },
       { role: "user", content },
     ];
-    const reply = await this.call(userId, provider, "/chat/completions", { model, messages }, ANSWER_TIMEOUT_MS);
+    const body = { model, messages, ...(provider === "openrouter" ? PRIVATE_ONLY : {}) };
+    const reply = await this.call(userId, provider, "/chat/completions", body, ANSWER_TIMEOUT_MS);
     const { choices } = reply as { choices?: { message?: { content?: unknown } }[] };
     return choices?.[0]?.message?.content;
   }
@@ -111,8 +139,14 @@ export class AiService {
         signal: AbortSignal.timeout(timeout),
       });
       if (response.ok) return await response.json();
-      const wrongKey = provider === "gemini" && isGeminiKeyProblem(response.status, await response.text());
-      throw aiProblem(name, wrongKey ? 401 : response.status);
+      // Never shown or logged: it can repeat parts of the CV or contain adverts.
+      const reply = await response.text();
+      if (provider === "openrouter" && response.status === 404) {
+        throw new AiSetupError(
+          "OpenRouter has no private provider for this model, or the model is gone. Choose another model.",
+        );
+      }
+      throw aiProblem(name, realStatus(provider, response.status, reply), response.headers);
     } catch (error) {
       throw this.expected(name, error);
     }
@@ -120,7 +154,7 @@ export class AiService {
 
   private async requireKey(userId: string, provider: AiProvider, name: string): Promise<string> {
     const key = await this.credentials.reveal(userId, provider);
-    if (!key) throw new AiSetupError(`Add your ${name} key in Settings first`);
+    if (!key) throw new AiKeyError(`Add your ${name} key in Settings first`);
     return key;
   }
 
@@ -135,9 +169,17 @@ export class AiService {
   }
 }
 
-/** Google answers a wrong key with 400, not the usual 401. */
-export function isGeminiKeyProblem(status: number, reply: string): boolean {
-  return status === 400 && /api key/i.test(reply);
+/** Corrects the statuses that providers use in their own way. */
+export function realStatus(provider: AiProvider, status: number, reply: string): number {
+  // Google answers a wrong key with "bad request".
+  if (provider === "gemini" && status === 400 && /api key/i.test(reply)) return 401;
+  if (provider === "tokenharbor" && reply.includes("free_tier_limit_reached")) return 429;
+  return status;
+}
+
+export function freeFirst(ids: string[]): string[] {
+  const paid = (id: string) => Number(!/(:|\/)free$/.test(id));
+  return [...ids].sort((a, b) => paid(a) - paid(b) || (a < b ? -1 : 1));
 }
 
 /** Google also lists models that make pictures, sound or number lists. */

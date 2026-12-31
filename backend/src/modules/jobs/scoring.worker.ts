@@ -13,7 +13,8 @@ export class ScoringWorker implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     await this.queue.work("score", 3, async ({ userId }) => {
-      await this.scoring.scoreWaiting(userId);
+      const continueAt = await this.scoring.scoreWaiting(userId);
+      if (continueAt) await this.queue.send("score", { userId }, continueAt);
       await this.alerts.sendFinished(userId);
     });
   }

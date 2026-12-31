@@ -140,6 +140,51 @@ describe("reading facts with AI", () => {
   });
 });
 
+describe("the backup AI", () => {
+  const extract = async (status: number) => {
+    const [cv] = await send<Cv[]>(bob, "GET", "/cvs");
+    return send<{ message?: string }>(bob, "POST", `/cvs/${cv!.id}/profile/extract`, undefined, status);
+  };
+  const useKeys = async (main: string, backup: string) => {
+    await send(bob, "PUT", "/credentials/openrouter", { secret: main });
+    await send(bob, "PUT", "/credentials/tokenharbor", { secret: backup });
+  };
+
+  it("takes over when the main AI fails, only if the user chose one", async () => {
+    await useKeys("openrouter-always-limited-1", "harbor-working-key-1");
+    await send(bob, "PUT", "/settings", { aiProvider: "openrouter", aiModel: "test/model-a:free" });
+    expect((await extract(422)).message).toBe("OpenRouter says you have reached a limit. Try again later.");
+    const chosen = { backupProvider: "tokenharbor", backupModel: "test/model-b:free" };
+    expect(await send(bob, "PUT", "/settings", chosen)).toMatchObject(chosen);
+    await extract(201);
+    await useKeys("openrouter-nonsense-key-1", "harbor-working-key-1");
+    await extract(201);
+
+    await useKeys("openrouter-always-limited-1", "harbor-always-limited-1");
+    expect((await extract(422)).message).toMatch(/^Both of your AI providers/);
+    await useKeys("openrouter-always-limited-1", "harbor-working-key-1");
+    await send(bob, "PUT", "/settings", { backupProvider: null, backupModel: null });
+    expect((await extract(422)).message).toMatch(/OpenRouter says/);
+  });
+
+  it("does not hide a wrong key", async () => {
+    await send(bob, "PUT", "/settings", { backupProvider: "tokenharbor", backupModel: "test/model-b:free" });
+    await useKeys("openrouter-rejected-key-1", "harbor-working-key-1");
+    expect((await extract(422)).message).toBe("OpenRouter did not accept your key");
+    await send(bob, "GET", "/ai/models/openrouter", undefined, 422);
+    await useKeys("openrouter-always-limited-1", "harbor-rejected-key-1");
+    expect((await extract(422)).message).toBe("TokenHarbor did not accept your key");
+    await useKeys("openrouter-working-key-1", "harbor-rejected-key-1");
+    await extract(201);
+    expect(await send(bob, "GET", "/ai/models/openrouter")).toContain("test/model-a");
+    expect(backendLogs()).not.toMatch(/openrouter-(always|rejected|working|nonsense)|harbor-(always|rejected|working)|Sponsored/);
+  });
+
+  it("accepts only providers it knows", async () => {
+    await send(bob, "PUT", "/settings", { backupProvider: "https://evil.example" }, 400);
+  });
+});
+
 describe("keeping CVs private", () => {
   it("hides one user's CVs from another on every route", async () => {
     const [mine] = await send<Cv[]>(alice, "GET", "/cvs");

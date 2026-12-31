@@ -103,6 +103,14 @@ export class JobsService {
       pageSize: PAGE_SIZE,
       qualifyThreshold,
       waitingForScore: await tx.job.count({ where: { userId, scoring: "pending" } }),
+      /** Why scoring is waiting, if it is. */
+      scoringNote:
+        (
+          await tx.job.findFirst({
+            where: { userId, scoring: "pending", scoringError: { not: null } },
+            select: { scoringError: true },
+          })
+        )?.scoringError ?? null,
       failedScores: await tx.job.count({ where: { userId, scoring: "failed" } }),
     }));
   }

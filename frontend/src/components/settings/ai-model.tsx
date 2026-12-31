@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -14,17 +15,24 @@ const names: Record<AiProvider, string> = {
   deepinfra: "DeepInfra",
   gemini: "Google Gemini",
   claude: "Claude",
+  tokenharbor: "TokenHarbor",
 };
 
-type Props = { credentials: Credential[]; settings: Settings };
+type Props = { credentials: Credential[]; settings: Settings; backup?: boolean };
 
-export function AiModel({ credentials, settings }: Props) {
+/** Chooses the main AI, or the backup that takes over when the main one fails. */
+export function AiModel({ credentials, settings, backup = false }: Props) {
+  const router = useRouter();
   const action = useAction();
+  const saved = backup
+    ? { provider: settings.backupProvider, model: settings.backupModel }
+    : { provider: settings.aiProvider, model: settings.aiModel };
   const available = credentials.flatMap(({ provider }) => (provider === "apify" ? [] : [provider]));
-  const [chosen, setChosen] = useState<AiProvider | null>(settings.aiProvider);
+  const [chosen, setChosen] = useState<AiProvider | null>(saved.provider);
   const [models, setModels] = useState<string[]>([]);
-  const provider = chosen && available.includes(chosen) ? chosen : available[0];
-  const savedModel = settings.aiProvider === provider ? settings.aiModel : null;
+  const suggested = (backup && available.find((id) => id !== settings.aiProvider)) || available[0];
+  const provider = chosen && available.includes(chosen) ? chosen : suggested;
+  const savedModel = saved.provider === provider ? saved.model : null;
 
   if (!provider) return <p className="text-sm text-muted">Save an AI key above first.</p>;
 
@@ -38,10 +46,20 @@ export function AiModel({ credentials, settings }: Props) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const aiModel = String(new FormData(event.currentTarget).get("model"));
+    const model = String(new FormData(event.currentTarget).get("model"));
     void action.run(async () => {
-      await sendToBackend("PUT", "/settings", { aiProvider: provider, aiModel });
-      return "AI model saved.";
+      const choice = backup ? { backupProvider: provider, backupModel: model } : { aiProvider: provider, aiModel: model };
+      await sendToBackend("PUT", "/settings", choice);
+      router.refresh();
+      return backup ? "Backup AI saved." : "AI model saved.";
+    });
+  }
+
+  function turnOff() {
+    void action.run(async () => {
+      await sendToBackend("PUT", "/settings", { backupProvider: null, backupModel: null });
+      router.refresh();
+      return "Backup AI is off.";
     });
   }
 
@@ -49,7 +67,7 @@ export function AiModel({ credentials, settings }: Props) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <Select
-        label="Provider"
+        label={backup ? "Backup provider" : "Provider"}
         value={provider}
         onChange={(event) => {
           setChosen(event.target.value as AiProvider);
@@ -62,8 +80,14 @@ export function AiModel({ credentials, settings }: Props) {
           </option>
         ))}
       </Select>
+      {provider === "tokenharbor" && (
+        <p className="text-sm text-danger">
+          TokenHarbor&apos;s free models are not private. Its staff may read the facts from your CV, and other companies
+          may train their AI on them.
+        </p>
+      )}
       {options.length > 0 && (
-        <Select key={`${provider}-${models.length}`} label="Model" name="model" defaultValue={savedModel ?? ""} required>
+        <Select key={`${provider}-${models.length}`} label={backup ? "Backup model" : "Model"} name="model" defaultValue={savedModel ?? ""} required>
           <option value="" disabled>
             Choose a model
           </option>
@@ -75,11 +99,16 @@ export function AiModel({ credentials, settings }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {options.length > 0 && (
           <Button type="submit" disabled={action.pending}>
-            Save model
+            {backup ? "Save backup" : "Save model"}
+          </Button>
+        )}
+        {backup && saved.provider && (
+          <Button type="button" variant="secondary" disabled={action.pending} onClick={turnOff}>
+            Turn off backup
           </Button>
         )}
         <Button type="button" variant="secondary" disabled={action.pending} onClick={loadModels}>
-          {action.pending ? "Working…" : "Check key and list models"}
+          {action.pending ? "Working…" : backup ? "Check key and list backup models" : "Check key and list models"}
         </Button>
       </div>
       <Notice error={action.error} success={action.success} />
