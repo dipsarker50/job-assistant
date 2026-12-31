@@ -166,12 +166,8 @@ model Cv {
   isDefault          Boolean          @default(false) @map("is_default")
   /// "manual": the user picks what changes. "auto": AI picks for each job.
   tailorMode         String           @default("manual") @map("tailor_mode")
-  /// The look of a CV made from a PDF, Word file or text: classic, modern or compact.
-  /// Empty when the user brought their own LaTeX.
-  design             String?
-  /// Name, headline, ways to reach the person and summary. Only for CVs with a design.
-  contact            Json?
-  showPhoto          Boolean          @default(true) @map("show_photo")
+  /// "latex": can be changed for a job. "file": a PDF, Word file or text that we only read.
+  kind               String           @default("latex")
   /// Facts read from the CV. Nothing is tailored until the user confirms them.
   profile            Json?
   profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz

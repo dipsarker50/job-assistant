@@ -8,7 +8,5 @@ export const fileNameSchema = z.object({
 });
 export type FileNameDto = z.infer<typeof fileNameSchema>;
 
-/** The PDF maker accepts the same names. */
-export const pictureNameSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_][A-Za-z0-9_ .-]{0,99}\.(?:png|jpe?g)$/i, "Use a PNG or JPG picture with a simple name");
+/** Which photo in the code, counted from 1. */
+export const photoNumberSchema = z.coerce.number().int().min(1).max(50);

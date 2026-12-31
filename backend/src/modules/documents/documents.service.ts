@@ -12,7 +12,6 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { QueueService } from "../../queue/queue.service.js";
 import { CvFilesService, requireStorage } from "../cvs/cv-files.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
-import { withoutPhoto } from "../cvs/designs/build.js";
 import { CompilerService, type Picture } from "../cvs/compiler.service.js";
 import { applyChanges, type CvDraft, type CvRequest, type LetterDraft, type LetterRequest } from "./draft.js";
 import type {
@@ -82,7 +81,7 @@ export class DocumentsService {
     return this.start(userId, jobId, {
       kind: "cv",
       cvId: cv.id,
-      source: input.photo === false ? withoutPhoto(source) : source,
+      source,
       request,
     });
   }
@@ -122,8 +121,7 @@ export class DocumentsService {
     const { parts, unchanged } = draft as CvDraft;
     const accepted = parts.map((part) => ({ ...part, accepted: accept.includes(part.id) }));
     const pictures = cvId ? await this.files.pictures(userId, cvId) : [];
-    const latex = this.files.withPhotoIfPresent(applyChanges(source ?? "", accepted), pictures);
-    await this.finish(userId, id, latex, { parts: accepted, unchanged }, pictures);
+    await this.finish(userId, id, applyChanges(source ?? "", accepted), { parts: accepted, unchanged }, pictures);
   }
 
   async approveLetter(userId: string, id: string, { text }: ApproveLetterDto): Promise<void> {

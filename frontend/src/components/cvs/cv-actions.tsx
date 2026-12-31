@@ -32,7 +32,7 @@ export function CvActions({ cv }: { cv: Cv }) {
 
   return (
     <>
-      <PageHead title={cv.name} note={`Version ${cv.versions[0]!.number}`}>
+      <PageHead title={cv.name} note={cv.versions[0] ? `Version ${cv.versions[0].number}` : cv.file ? "Your own file" : "Pasted text"}>
         <div className="flex flex-wrap items-center gap-3">
           {cv.isDefault ? (
             <Label>Default CV</Label>
@@ -58,7 +58,7 @@ export function CvActions({ cv }: { cv: Cv }) {
         onConfirm={deleteCv}
         onClose={() => setConfirming(false)}
       >
-        This deletes all its versions. It cannot be undone.
+        This deletes the CV and everything saved with it. It cannot be undone.
       </ConfirmDialog>
     </>
   );

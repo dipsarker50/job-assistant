@@ -31,11 +31,13 @@ export type CvSummary = {
   name: string;
   isDefault: boolean;
   tailorMode: "manual" | "auto";
-  /** Null for a CV written in LaTeX. */
-  design: "classic" | "modern" | "compact" | null;
-  showPhoto: boolean;
+  /** "latex" can be changed for a job. "file" is a PDF, Word file or text that we only read. */
+  kind: "latex" | "file";
+  /** The name of the PDF or Word file, if there is one. */
+  file: string | null;
   profileConfirmedAt: string | null;
   updatedAt: string;
+  /** Empty for a CV of the kind "file". */
   versions: CvVersion[];
 };
 
@@ -55,24 +57,13 @@ export type Profile = {
   other: string[];
 };
 
-export type Contact = {
-  name: string;
-  headline: string;
-  email: string;
-  phone: string;
-  place: string;
-  links: string[];
-  summary: string;
-};
-
 export type Cv = CvSummary & {
   source: string;
   blocks: Block[];
   lockedSections: string[];
   profile: Profile | null;
-  /** Only for a CV with one of our designs. */
-  contact: Contact | null;
-  files: { kind: "picture" | "original"; name: string; size: number }[];
+  /** The photos that the code asks for. */
+  photos: { path: string; saved: boolean }[];
 };
 
 export type JobStatus = "open" | "applied" | "interview" | "offer" | "rejected" | "hidden";
@@ -105,7 +96,7 @@ export type JobSummary = {
   visa: "offered" | "refused" | "required" | null;
   createdAt: string;
   /** The CV it was scored against. */
-  cv: { name: string } | null;
+  cv: Pick<CvSummary, "id" | "name" | "kind"> | null;
 };
 
 /** The newest CV that AI wrote for a job. */
@@ -121,7 +112,6 @@ export type Job = JobSummary & {
   appliedAt: string | null;
   notes: string;
   history: { status: JobStatus; at: string }[];
-  cv: { id: string; name: string } | null;
 };
 
 export type JobList = {

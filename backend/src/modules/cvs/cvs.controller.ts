@@ -18,27 +18,26 @@ import { idSchema } from "../../common/id.schema.js";
 import { ZodPipe } from "../../common/zod.pipe.js";
 import { CvFilesService } from "./cv-files.service.js";
 import { CvsService } from "./cvs.service.js";
-import { DesignsService } from "./designs/designs.service.js";
 import {
   type CreateCvDto,
   createCvSchema,
+  type FindPhotosDto,
+  findPhotosSchema,
   type Profile,
   profileSchema,
   type ImportTextDto,
   importTextSchema,
   type SaveBlocksDto,
-  type SaveDesignDto,
-  type SaveDetailsDto,
   type SaveVersionDto,
   saveBlocksSchema,
-  saveDesignSchema,
-  saveDetailsSchema,
   saveVersionSchema,
   type UpdateCvDto,
   updateCvSchema,
 } from "./dto/cv.dto.js";
-import { type FileNameDto, fileNameSchema, pictureNameSchema } from "./dto/file.dto.js";
+import { type FileNameDto, fileNameSchema, photoNumberSchema } from "./dto/file.dto.js";
+import { findPhotos } from "./latex/photos.js";
 import { ProfileService } from "./profile.service.js";
+import { UploadsService } from "./uploads.service.js";
 
 const id = new ZodPipe(idSchema);
 
@@ -47,8 +46,8 @@ export class CvsController {
   constructor(
     @Inject(CvsService) private readonly cvs: CvsService,
     @Inject(CvFilesService) private readonly files: CvFilesService,
-    @Inject(DesignsService) private readonly designs: DesignsService,
     @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(UploadsService) private readonly uploads: UploadsService,
   ) {}
 
   @Get()
@@ -68,12 +67,19 @@ export class CvsController {
     @Query(new ZodPipe(fileNameSchema)) { name }: FileNameDto,
     @Body() content: unknown,
   ) {
-    return this.designs.importFile(userId, name, content);
+    return this.uploads.importFile(userId, name, content);
   }
 
   @Post("text")
   importText(@CurrentUserId() userId: string, @Body(new ZodPipe(importTextSchema)) body: ImportTextDto) {
-    return this.designs.importText(userId, body);
+    return this.uploads.importText(userId, body);
+  }
+
+  /** The photos that LaTeX code asks for, before it is saved. */
+  @Post("photos")
+  @HttpCode(200)
+  findPhotos(@Body(new ZodPipe(findPhotosSchema)) { source }: FindPhotosDto) {
+    return findPhotos(source).map(({ path }) => ({ path }));
   }
 
   @Get(":id")
@@ -126,58 +132,25 @@ export class CvsController {
     return new StreamableFile(pdf, { type: "application/pdf", disposition: 'inline; filename="cv.pdf"' });
   }
 
-  /** The PDF or Word file the user uploaded. Only ever downloaded, never opened here. */
+  /** The PDF or Word file the user uploaded, unchanged. A PDF can be shown beside its facts. */
   @Get(":id/original")
   @Header("Cache-Control", "private, no-store")
+  @Header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'")
   async getOriginal(@CurrentUserId() userId: string, @Param("id", id) cvId: string) {
     const { name, content, contentType } = await this.files.original(userId, cvId);
-    return new StreamableFile(content, { type: contentType, disposition: disposition("attachment", name) });
+    const show = contentType === "application/pdf" ? "inline" : "attachment";
+    return new StreamableFile(content, { type: contentType, disposition: disposition(show, name) });
   }
 
-  /** Adds or replaces a picture. Call "rebuild" after the last one. */
-  @Put(":id/pictures/:name")
-  @HttpCode(204)
-  savePicture(
+  /** The body is a JPG or PNG. Its path is written into the LaTeX code. */
+  @Put(":id/photos/:number")
+  setPhoto(
     @CurrentUserId() userId: string,
     @Param("id", id) cvId: string,
-    @Param("name", new ZodPipe(pictureNameSchema)) name: string,
+    @Param("number", new ZodPipe(photoNumberSchema)) number: number,
     @Body() content: unknown,
   ) {
-    return this.files.savePicture(userId, cvId, name, content);
-  }
-
-  @Delete(":id/pictures/:name")
-  @HttpCode(204)
-  removePicture(
-    @CurrentUserId() userId: string,
-    @Param("id", id) cvId: string,
-    @Param("name", new ZodPipe(pictureNameSchema)) name: string,
-  ) {
-    return this.files.removePicture(userId, cvId, name);
-  }
-
-  @Post(":id/rebuild")
-  rebuild(@CurrentUserId() userId: string, @Param("id", id) cvId: string) {
-    return this.designs.rebuild(userId, cvId);
-  }
-
-  /** Facts and contact details of a CV with one of our designs. */
-  @Put(":id/details")
-  saveDetails(
-    @CurrentUserId() userId: string,
-    @Param("id", id) cvId: string,
-    @Body(new ZodPipe(saveDetailsSchema)) body: SaveDetailsDto,
-  ) {
-    return this.designs.saveDetails(userId, cvId, body);
-  }
-
-  @Put(":id/design")
-  saveDesign(
-    @CurrentUserId() userId: string,
-    @Param("id", id) cvId: string,
-    @Body(new ZodPipe(saveDesignSchema)) body: SaveDesignDto,
-  ) {
-    return this.designs.saveDesign(userId, cvId, body);
+    return this.cvs.setPhoto(userId, cvId, number, content);
   }
 
   @Put(":id/blocks")

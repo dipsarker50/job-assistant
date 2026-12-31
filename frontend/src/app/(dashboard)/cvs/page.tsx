@@ -32,7 +32,7 @@ export default async function CvsPage() {
                   key={cv.id}
                   big
                   title={cv.name}
-                  note={`Version ${cv.versions[0]?.number ?? 1}${cv.isDefault ? ", default CV" : ""}`}
+                  note={`${cv.versions[0] ? `Version ${cv.versions[0].number}` : cv.file ? "Your own file" : "Pasted text"}${cv.isDefault ? ", default CV" : ""}`}
                   label={<Label tone={tone}>{label}</Label>}
                 >
                   <Link href={`/cvs/${cv.id}${tab}`} className={buttonStyle(variant)}>

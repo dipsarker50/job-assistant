@@ -5,15 +5,16 @@ import { inContainer, send, signUp, sql, type Visitor } from "./helpers.js";
 type Cv = {
   id: string;
   name: string;
-  design: string | null;
+  kind: string;
+  file: string | null;
   source: string;
-  profile: { skills: string[] } | null;
-  contact: Record<string, unknown> | null;
+  photos: { path: string; saved: boolean }[];
+  profile: { skills: string[]; other: string[] } | null;
   profileConfirmedAt: string | null;
-  files: { kind: string; name: string }[];
   versions: { id: string; number: number; error: string | null }[];
 };
 
+const PROFILE = { skills: ["Python"], experience: [], education: [], projects: [], other: [] };
 const FACTS = "I know Python and SQL well, and I explain data to people in plain words.";
 const LINES = ["Zoë Rahman", "zoe.r@example.com, +880 1712-345678, linkedin.com/in/zoe-r", FACTS, "Papaya Studio, 2022 – 2024"];
 const latex = (body: string) =>
@@ -34,9 +35,8 @@ const newest = async (id: string) => (await getCv(id)).versions[0]!;
 const addLatex = async (body: string) =>
   (await send<{ id: string }>(alice, "POST", "/cvs", { name: "LaTeX", source: latex(body) }, 201)).id;
 const drop = (id: string) => send(alice, "DELETE", `/cvs/${id}`, undefined, 204);
-const putPicture = async (id: string, name: string, content: Buffer) =>
-  (await alice.upload(`/api/cvs/${id}/pictures/${encodeURIComponent(name)}`, content, "PUT")).status;
-const rebuild = (id: string) => send(alice, "POST", `/cvs/${id}/rebuild`, undefined, 201);
+const putPhoto = async (id: string, number: number | string, content: Buffer) =>
+  (await alice.upload(`/api/cvs/${id}/photos/${number}`, content, "PUT")).status;
 async function pdfOf(id: string): Promise<Buffer> {
   const response = await alice.request("GET", `/api/cvs/${id}/versions/${(await newest(id)).id}/pdf`);
   return Buffer.from(await response.arrayBuffer());
@@ -47,92 +47,86 @@ async function upload(name: string, content: Buffer) {
   return { status: response.status, ...reply };
 }
 
-describe("pictures in LaTeX CVs", () => {
-  it("names a missing picture, and works once it is added, also in a folder", async () => {
-    const id = await addLatex("Hi \\includegraphics[width=2cm]{images/me.jpg}");
-    expect((await newest(id)).error).toMatch(/images\/me\.jpg is missing/);
-    expect(await putPicture(id, "me.jpg", PHOTO)).toBe(204);
-    await rebuild(id);
-    expect(await newest(id)).toMatchObject({ number: 1, error: null });
-    expect((await pdfOf(id)).toString("latin1")).toContain("/Subtype/Image");
+describe("photos in LaTeX CVs", () => {
+  it("writes the path of an uploaded photo into the code and keeps the rest", async () => {
+    const code = "Hi \\includegraphics[width=2cm]{C:/Users/me/my photo.jpg} and \\includegraphics[width=1cm]{images/logo}";
+    const found = await send<{ path: string }[]>(alice, "POST", "/cvs/photos", { source: latex(code) });
+    expect(found).toEqual([{ path: "C:/Users/me/my photo.jpg" }, { path: "images/logo" }]);
 
-    await send(alice, "DELETE", `/cvs/${id}/pictures/me.jpg`, undefined, 204);
-    await rebuild(id);
-    expect(await newest(id)).toMatchObject({ number: 2, error: expect.stringMatching(/missing/) });
+    const id = await addLatex(code);
+    expect((await newest(id)).error).toMatch(/me\/my photo\.jpg is missing/);
+    expect(await putPhoto(id, 1, PHOTO)).toBe(200);
+    expect((await getCv(id)).photos).toEqual([{ path: "photo-1.jpg", saved: true }, { path: "images/logo", saved: false }]);
+    expect(await putPhoto(id, 2, PNG)).toBe(200);
+    const ready = await getCv(id);
+    expect(ready.source).toBe(
+      latex("Hi \\includegraphics[width=2cm]{photo-1.jpg} and \\includegraphics[width=1cm]{photo-2.png}"),
+    );
+    // The first version never had a PDF, so it was repaired.
+    expect(ready.versions).toMatchObject([{ number: 1, error: null }]);
+    expect((await pdfOf(id)).toString("latin1").split("/Subtype/Image")).toHaveLength(3);
+
+    // Another photo makes a new version. The facts did not change.
+    await send(alice, "PUT", `/cvs/${id}/profile`, PROFILE);
+    expect(await putPhoto(id, 1, PNG)).toBe(200);
+    const replaced = await getCv(id);
+    expect(replaced.source).toContain("{photo-1.png}");
+    expect(replaced.versions[0]).toMatchObject({ number: 2, error: null });
+    expect(replaced.profileConfirmedAt).toBeTruthy();
     await drop(id);
   }, 60_000);
 
-  it("refuses files that are not pictures, bad names, large files and a sixth picture", async () => {
-    const id = await addLatex("Hi");
-    expect(await putPicture(id, "a.jpg", PNG)).toBe(400);
-    expect(await putPicture(id, "a.jpg", Buffer.from("<svg/>"))).toBe(400);
-    for (const name of ["../a.jpg", "a.tex", ".jpg", "a.pdf"]) expect(await putPicture(id, name, PHOTO)).toBe(400);
-    expect(await putPicture(id, "a.jpg", Buffer.concat([PHOTO, Buffer.alloc(1_000_001)]))).toBe(400);
-    const together = await Promise.all([1, 2, 3, 4, 5, 6, 7].map((n) => putPicture(id, `${n}.png`, PNG)));
-    expect(together.filter((status) => status === 204)).toHaveLength(5);
+  it("refuses files that are not photos, large files, unknown places and a sixth photo", async () => {
+    const id = await addLatex([1, 2, 3, 4, 5, 6].map((n) => `\\includegraphics{${n}}`).join(" "));
+    expect(await putPhoto(id, 1, Buffer.from("<svg/>"))).toBe(400);
+    expect(await putPhoto(id, 1, Buffer.concat([PHOTO, Buffer.alloc(1_000_001)]))).toBe(400);
+    for (const number of [0, 7, 99, "x", "1.5"]) expect(await putPhoto(id, number, PHOTO), `${number}`).toBe(400);
+    for (const number of [1, 2, 3, 4, 5]) expect(await putPhoto(id, number, PNG)).toBe(200);
+    expect(await putPhoto(id, 6, PNG)).toBe(400);
     // Replacing one is still possible.
-    const [first] = (await getCv(id)).files;
-    expect(await putPicture(id, first!.name, PNG)).toBe(204);
+    expect(await putPhoto(id, 1, PHOTO)).toBe(200);
     await drop(id);
   }, 60_000);
 });
 
 describe("CVs from a PDF or Word file", () => {
-  it("reads a PDF, keeps contact details from AI, and fills in the design", async () => {
+  it("reads a PDF, keeps contact details from AI, and never changes the file", async () => {
     const made = await addLatex(LINES.join("\n\n").replace("–", "--"));
     const pdf = await pdfOf(made);
     await drop(made);
     const { status, id } = await upload("My CV.pdf", pdf);
     expect(status).toBe(201);
-    const fresh = await getCv(id);
-    expect(fresh).toMatchObject({
-      name: "My CV",
-      design: "classic",
-      profile: null,
-      contact: { name: "Zoë Rahman", email: "zoe.r@example.com", phone: "+880 1712-345678" },
-      files: [{ kind: "original", name: "My CV.pdf" }],
-    });
-    expect(fresh.versions[0]!.error).toBeNull();
+    expect(await getCv(id)).toMatchObject({ name: "My CV", kind: "file", file: "My CV.pdf", profile: null, versions: [], photos: [] });
 
     const read = await send<Cv>(alice, "POST", `/cvs/${id}/profile/extract`, undefined, 201);
     // The fake AI answers "LEAKED" when it sees an email, phone number or link.
-    expect(read.contact).toMatchObject({ headline: "Data analyst", summary: "Careful with data & people." });
+    expect(read.profile!.other).not.toContain("LEAKED");
     expect(read.profile!.skills).toEqual(["Python", "SQL"]);
     expect(read.profileConfirmedAt).toBeNull();
-    expect((await getCv(id)).source).toContain("Careful with data \\& people.");
+    await send(alice, "PUT", `/cvs/${id}/profile`, { ...PROFILE, skills: ["Changed"] });
 
     const original = await alice.request("GET", `/api/cvs/${id}/original`);
-    expect(original.headers.get("content-disposition")).toContain('attachment; filename="My CV.pdf"');
+    expect(original.headers.get("content-disposition")).toContain('inline; filename="My CV.pdf"');
+    expect(original.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(Buffer.from(await original.arrayBuffer()).equals(pdf)).toBe(true);
     await drop(id);
   }, 90_000);
 
-  it("reads a Word file, saves details, and keeps facts confirmed when only the design changes", async () => {
-    const { status, id } = await upload("cv.docx", wordFile(wordText(LINES)));
+  it("reads a Word file, only offers it as a download, and refuses to edit it", async () => {
+    const word = wordFile(wordText(LINES));
+    const { status, id } = await upload("cv.docx", word);
     expect(status).toBe(201);
-    const { contact } = await getCv(id);
-    const profile = { skills: ["Python", "R & D"], experience: [], education: [], projects: ["\\input{/etc/passwd}"], other: [] };
-    const saved = await send<Cv>(alice, "PUT", `/cvs/${id}/details`, { contact: { ...contact, name: "Zoë 100% $x$" }, profile });
-    expect(saved.profileConfirmedAt).toBeTruthy();
-    expect(await newest(id)).toMatchObject({ number: 2, error: null });
+    const original = await alice.request("GET", `/api/cvs/${id}/original`);
+    expect(original.headers.get("content-disposition")).toContain("attachment");
+    expect(Buffer.from(await original.arrayBuffer()).equals(word)).toBe(true);
 
-    for (const design of ["modern", "compact"]) {
-      const changed = await send<Cv>(alice, "PUT", `/cvs/${id}/design`, { design, showPhoto: true });
-      expect(changed).toMatchObject({ design, profileConfirmedAt: saved.profileConfirmedAt });
-      expect((await newest(id)).error).toBeNull();
-    }
-    expect(await putPicture(id, "photo.jpg", PHOTO)).toBe(204);
-    await rebuild(id);
-    expect((await pdfOf(id)).toString("latin1")).toContain("/Subtype/Image");
-    await send(alice, "PUT", `/cvs/${id}/design`, { design: "modern", showPhoto: false });
-    expect((await pdfOf(id)).toString("latin1")).not.toContain("/Subtype/Image");
-
-    // Its LaTeX comes from the facts, so these are refused.
-    await send(alice, "POST", `/cvs/${id}/versions`, { source: latex("x") }, 400);
-    await send(alice, "PUT", `/cvs/${id}/profile`, profile, 400);
-    await send(alice, "PUT", `/cvs/${id}/design`, { design: "../x", showPhoto: true }, 400);
+    expect(await send<Cv>(alice, "PUT", `/cvs/${id}/profile`, PROFILE)).toMatchObject({ profile: PROFILE });
+    await send(alice, "POST", `/cvs/${id}/versions`, { source: latex("x") }, 422);
+    await send(alice, "PUT", `/cvs/${id}/blocks`, { editable: [] }, 422);
+    expect(await putPhoto(id, 1, PHOTO)).toBe(422);
+    expect((await send<Cv[]>(alice, "GET", "/cvs")).find((cv) => cv.id === id)).toMatchObject({ kind: "file", file: "cv.docx" });
     await drop(id);
-  }, 90_000);
+  }, 60_000);
 
   it("explains files that cannot be read, and saves nothing", async () => {
     const before = (await send<Cv[]>(alice, "GET", "/cvs")).length;
@@ -147,7 +141,6 @@ describe("CVs from a PDF or Word file", () => {
       ["broken.docx", Buffer.from("PK\x03\x04nothing here"), /damaged/],
       ["attack.docx", wordFile(attack), /cannot be read/],
       ["bomb.docx", wordFile(Buffer.alloc(60_000_000, "a")), /too large/],
-      ["bangla.docx", wordFile(wordText(["আমি একজন ওয়েব ডেভেলপার ".repeat(20)])), /Latin letters/],
       ["renamed.pdf", PHOTO, /PDF or Word/],
       ["photo.jpg", PHOTO, /PDF or Word/],
     ] as const) {
@@ -165,21 +158,16 @@ describe("CVs from a PDF or Word file", () => {
 describe("keeping CV files private", () => {
   it("hides them from other users on every route and in the database", async () => {
     const { id } = await upload("private.docx", wordFile(wordText(LINES)));
-    await putPicture(id, "photo.jpg", PHOTO);
-    const { contact } = await getCv(id);
-    const profile = { skills: [], experience: [], education: [], projects: [], other: [] };
-    for (const [method, path, body] of [
-      ["GET", "original"],
-      ["PUT", "pictures/photo.jpg", PHOTO],
-      ["DELETE", "pictures/photo.jpg"],
-      ["POST", "rebuild"],
-      ["PUT", "details", { profile, contact }],
-      ["PUT", "design", { design: "modern", showPhoto: true }],
-      ["POST", "profile/extract"],
+    const code = await addLatex("Hi \\includegraphics{me}");
+    for (const [cv, method, path, body] of [
+      [id, "GET", "original"],
+      [id, "POST", "profile/extract"],
+      [id, "PUT", "profile", PROFILE],
+      [code, "PUT", "photos/1", PHOTO],
     ] as const) {
       const response = Buffer.isBuffer(body)
-        ? await bob.upload(`/api/cvs/${id}/${path}`, body, method)
-        : await bob.request(method, `/api/cvs/${id}/${path}`, body);
+        ? await bob.upload(`/api/cvs/${cv}/${path}`, body, method)
+        : await bob.request(method, `/api/cvs/${cv}/${path}`, body);
       expect(response.status, `${method} ${path}`).toBe(404);
     }
     const bobId = sql("portal_owner", `SELECT id FROM "user" WHERE email = 'bob.files@example.com'`);
@@ -191,6 +179,7 @@ describe("keeping CV files private", () => {
       ),
     ).toThrow(/row-level security/);
 
+    await drop(code);
     await drop(id);
     expect(sql("portal_owner", `SELECT count(*) FROM cv_files WHERE cv_id = '${id}'`)).toBe("0");
   }, 60_000);

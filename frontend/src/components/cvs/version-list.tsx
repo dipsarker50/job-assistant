@@ -42,7 +42,7 @@ export function VersionList({ cv, timezone }: { cv: Cv; timezone: string }) {
               </>
             }
           >
-            {index > 0 && !cv.design && (
+            {index > 0 && (
               <Button variant="outline" action={action} busy="Restoring…" onClick={() => restore(version.id)}>
                 Restore<span className="sr-only"> version {version.number}</span>
               </Button>

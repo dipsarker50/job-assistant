@@ -7,7 +7,7 @@ import type { ListedJob } from "@/types";
 
 export type CardJob = Pick<
   ListedJob,
-  "title" | "company" | "employmentType" | "status" | "seenAt" | "scoring" | "score" | "evaluation" | "visa" | "cvDocument"
+  "title" | "company" | "employmentType" | "status" | "seenAt" | "scoring" | "score" | "evaluation" | "visa" | "cv" | "cvDocument"
 >;
 type Props = {
   job: CardJob;

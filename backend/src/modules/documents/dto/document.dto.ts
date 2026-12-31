@@ -8,8 +8,6 @@ export const createCvDocumentSchema = z.object({
   mode: z.enum(["manual", "auto"], "Choose who picks the parts").optional(),
   /** Parts that may change for this job. Left out: the parts ticked in the CV. */
   blockIds: z.array(z.string().max(200)).min(1, "Choose at least one part").max(200).optional(),
-  /** False leaves the photo out for this job. Only for CVs with one of our designs. */
-  photo: z.boolean().optional(),
 });
 export type CreateCvDocumentDto = z.infer<typeof createCvDocumentSchema>;
 

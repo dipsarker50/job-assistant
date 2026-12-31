@@ -29,7 +29,7 @@ const listFields = {
   applyUrl: true,
   visa: true,
   createdAt: true,
-  cv: { select: { name: true } },
+  cv: { select: { id: true, name: true, kind: true } },
   documents: {
     where: { kind: "cv", status: { not: "failed" } },
     select: { id: true, status: true, approvedAt: true },
@@ -151,7 +151,7 @@ export class JobsService {
       const job = await tx.job.findFirst({
         where: { id, userId },
         omit: { userId: true, fingerprint: true, externalId: true },
-        include: { cv: { select: { id: true, name: true } } },
+        include: { cv: { select: { id: true, name: true, kind: true } } },
       });
       if (!job) throw new NotFoundException("Job not found");
       return job;

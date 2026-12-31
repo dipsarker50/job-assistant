@@ -90,29 +90,34 @@ describe("CVs for a job", () => {
     expect((await send<{ source: string }>(alice, "GET", `/cvs/${cvId}`)).source).toBe(JAKE);
   }, 60_000);
 
-  it("prints the photo of a design CV unless it is left out for the job", async () => {
-    const text = `Dana Photo\ndana@example.com\n${"I know Python and SQL well. ".repeat(6)}`;
-    const { id } = await send<{ id: string }>(alice, "POST", "/cvs/text", { name: "Photo", text }, 201);
-    const { profile, contact } = await send<{ profile: unknown; contact: unknown }>(alice, "POST", `/cvs/${id}/profile/extract`, undefined, 201);
-    await send(alice, "PUT", `/cvs/${id}/details`, { profile, contact });
-    expect((await alice.upload(`/api/cvs/${id}/pictures/photo.jpg`, PHOTO, "PUT")).status).toBe(204);
-    await send(alice, "POST", `/cvs/${id}/rebuild`, undefined, 201);
-
-    const jobId = await addJob(alice, "Photo");
-    const pictures = async (body: object) => {
-      const cv = await write(alice, jobId, "cv", { cvId: id, ...body });
-      await send(alice, "PUT", `/documents/${cv.id}/cv`, { accept: cv.draft.parts.map((part) => part.id) }, 204);
-      const pdf = Buffer.from(await (await alice.request("GET", `/api/documents/${cv.id}/file`)).arrayBuffer());
-      expect(await latexOf(cv.id)).toContain("with care");
-      return { id: cv.id, count: pdf.toString("latin1").split("/Subtype/Image").length - 1 };
-    };
-    const { id: withPhoto, count } = await pictures({});
-    expect(count).toBe(1);
-    expect((await pictures({ photo: false })).count).toBe(0);
-    // Still works after the photo is gone from the CV.
-    await send(alice, "DELETE", `/cvs/${id}/pictures/photo.jpg`, undefined, 204);
-    await send(alice, "PUT", `/documents/${withPhoto}/cv`, { accept: [] }, 204);
+  it("prints the uploaded photo", async () => {
+    const source = JAKE.replace("\\begin{document}", "\\begin{document}\\includegraphics[width=2cm]{C:/me/my photo.jpg}").replace(
+      "\\usepackage{latexsym}",
+      "\\usepackage{latexsym}\\usepackage{graphicx}",
+    );
+    const { id } = await send<{ id: string }>(alice, "POST", "/cvs", { name: "Photo", source }, 201);
+    await send(alice, "PUT", `/cvs/${id}/profile`, PROFILE);
+    expect((await alice.upload(`/api/cvs/${id}/photos/1`, PHOTO, "PUT")).status).toBe(200);
+    const cv = await write(alice, await addJob(alice, "Photo"), "cv", { cvId: id });
+    await send(alice, "PUT", `/documents/${cv.id}/cv`, { accept: cv.draft.parts.map((part) => part.id) }, 204);
+    const pdf = Buffer.from(await (await alice.request("GET", `/api/documents/${cv.id}/file`)).arrayBuffer());
+    expect(pdf.toString("latin1").split("/Subtype/Image")).toHaveLength(2);
+    expect(await latexOf(cv.id)).toContain("\\includegraphics[width=2cm]{photo-1.jpg}");
   }, 90_000);
+
+  it("writes a letter from an uploaded CV, but never changes that CV", async () => {
+    const text = `Dana Upload\ndana@example.com\n${"I know Python and SQL well. ".repeat(6)}`;
+    const { id } = await send<{ id: string }>(alice, "POST", "/cvs/text", { name: "Mine", text }, 201);
+    await send(alice, "PUT", `/cvs/${id}/profile`, PROFILE);
+    const jobId = await addJob(alice, "Upload Developer");
+    await send(alice, "POST", `/jobs/${jobId}/documents/cv`, { cvId: id }, 422);
+    expect((await write(alice, jobId, "letter", { cvId: id, name: "Dana" })).status).toBe("ready");
+
+    // The job list tells which kind of CV gave the score.
+    await send(alice, "POST", `/jobs/${jobId}/score`, { cvId: id }, 204);
+    const { items } = await send<{ items: { id: string; cv: unknown }[] }>(alice, "GET", "/jobs");
+    expect(items.find((job) => job.id === jobId)!.cv).toMatchObject({ id, name: "Mine", kind: "file" });
+  }, 60_000);
 
   it("lets AI choose from the ticked parts", async () => {
     const cv = await write(alice, await addJob(alice, "Auto"), "cv", { mode: "auto" });

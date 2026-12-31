@@ -3,8 +3,6 @@
 import { type ReactNode, useState } from "react";
 import { BlockChooser } from "@/components/cvs/block-chooser";
 import { CvActions } from "@/components/cvs/cv-actions";
-import { DesignPicker } from "@/components/cvs/design-picker";
-import { PictureList } from "@/components/cvs/picture-list";
 import { ProfileEditor } from "@/components/cvs/profile-editor";
 import { SourceEditor } from "@/components/cvs/source-editor";
 import { VersionList } from "@/components/cvs/version-list";
@@ -14,16 +12,14 @@ import { PdfPreview } from "@/components/ui/pdf-preview";
 import { Tabs } from "@/components/ui/tabs";
 import type { Cv } from "@/types";
 
-const latexTabs = { edit: "LaTeX", changes: "What can change", facts: "Facts", versions: "Versions" };
-/** These CVs are written from their facts, so the facts come first. */
-const designTabs = { facts: "Facts", edit: "Design", changes: "What can change", versions: "Versions" };
-type Tab = keyof typeof latexTabs;
+const tabs = { edit: "LaTeX", changes: "What can change", facts: "Facts", versions: "Versions" };
+type Tab = keyof typeof tabs;
 
-type Props = { cv: Cv; firstTab?: string; readNow: boolean; timezone: string };
+type Props = { cv: Cv; firstTab?: string; timezone: string };
 
-export function CvWorkspace({ cv, firstTab, readNow, timezone }: Props) {
-  const tabs = cv.design ? designTabs : latexTabs;
-  const [tab, setTab] = useState<Tab>(firstTab && firstTab in tabs ? (firstTab as Tab) : cv.design ? "facts" : "edit");
+/** A CV written in LaTeX. */
+export function CvWorkspace({ cv, firstTab, timezone }: Props) {
+  const [tab, setTab] = useState<Tab>(firstTab && firstTab in tabs ? (firstTab as Tab) : "edit");
   const latest = cv.versions[0]!;
   const lastWorking = cv.versions.find((version) => !version.error);
   /** Rebuilds a panel with fresh data after a new version is saved. */
@@ -44,17 +40,11 @@ export function CvWorkspace({ cv, firstTab, readNow, timezone }: Props) {
         <div className="min-w-0">
           {panel(
             "edit",
-            cv.design ? (
-              <DesignPicker cv={cv} />
-            ) : (
-              <>
-                <SourceEditor key={key} cv={cv} />
-                <PictureList cv={cv} />
-              </>
-            ),
+            // The first photo repairs a version instead of adding one, so watch the paths too.
+            <SourceEditor key={`${key} ${cv.photos.map((photo) => photo.path).join()}`} cv={cv} />,
           )}
           {panel("changes", <BlockChooser key={key} cv={cv} />)}
-          {panel("facts", <ProfileEditor key={key} cv={cv} readNow={readNow} />)}
+          {panel("facts", <ProfileEditor key={key} cv={cv} />)}
           {panel("versions", <VersionList cv={cv} timezone={timezone} />)}
         </div>
         <div className="grid min-w-0 gap-4">

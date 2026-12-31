@@ -1,19 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
 import { TextArea } from "@/components/ui/text-area";
+import { showToast } from "@/components/ui/toast";
 import { sendToBackend } from "@/lib/api";
-import { preparePicture, usedPictures } from "@/lib/pictures";
+import { photoLabel, uploadPhoto } from "@/lib/photos";
 import { useAction } from "@/lib/use-action";
 
 const MAX_FILE = 5_000_000;
-const MAX_PICTURES = 5;
 
 /** The button and its window. */
 export function AddCv({ disabled }: { disabled?: boolean }) {
@@ -38,9 +38,27 @@ function NewCvForm({ onCancel }: { onCancel: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
-  const [pictures, setPictures] = useState<Record<string, File>>({});
+  /** The photos that the LaTeX code asks for, and the files chosen for them. */
+  const [wanted, setWanted] = useState<{ path: string }[]>([]);
+  const [photos, setPhotos] = useState<Record<number, File>>({});
   const isLatex = !file && /\\documentclass|\\begin\{document\}/.test(text);
-  const wanted = isLatex ? usedPictures(text).slice(0, MAX_PICTURES) : [];
+
+  useEffect(() => {
+    setPhotos({});
+    if (!isLatex) return setWanted([]);
+    let current = true;
+    const timer = setTimeout(() => {
+      // Without an answer, the photo can still be added on the page of the CV.
+      sendToBackend<{ path: string }[]>("POST", "/cvs/photos", { source: text }).then(
+        (found) => current && setWanted(found),
+        () => current && setWanted([]),
+      );
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [isLatex, text]);
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0];
@@ -53,15 +71,12 @@ function NewCvForm({ onCancel }: { onCancel: () => void }) {
   }
 
   async function addLatex() {
-    const ready = await Promise.all(
-      wanted.flatMap((used) => (pictures[used] ? [preparePicture(pictures[used], used)] : [])),
-    );
     const { id } = await sendToBackend<{ id: string }>("POST", "/cvs", { name, source: text });
-    if (ready.length > 0) {
-      for (const picture of ready) {
-        await sendToBackend("PUT", `/cvs/${id}/pictures/${encodeURIComponent(picture.name)}`, picture);
-      }
-      await sendToBackend("POST", `/cvs/${id}/rebuild`);
+    try {
+      for (const [index, photo] of Object.entries(photos)) await uploadPhoto(id, Number(index), photo);
+    } catch (problem) {
+      // The CV is saved, so do not let the user add it twice.
+      showToast(problem instanceof Error ? problem.message : "The photo could not be added.");
     }
     router.push(`/cvs/${id}`);
   }
@@ -72,7 +87,7 @@ function NewCvForm({ onCancel }: { onCancel: () => void }) {
       ? await sendToBackend<{ id: string }>("POST", `/cvs/import?name=${encodeURIComponent(file.name)}`, file)
       : await sendToBackend<{ id: string }>("POST", "/cvs/text", { name, text });
     if (file && name.trim()) await sendToBackend("PUT", `/cvs/${id}`, { name });
-    router.push(`/cvs/${id}?tab=facts&read=1`);
+    router.push(`/cvs/${id}?read=1`);
   }
 
   function submit(event: FormEvent) {
@@ -118,21 +133,21 @@ function NewCvForm({ onCancel }: { onCancel: () => void }) {
       />
       {(file || (text.trim() && !isLatex)) && (
         <Message tone="info">
-          We read the text and put it in one of our 3 designs. Then you check it. The text is sent to the AI provider you
-          chose in Settings, without your email, phone number and links.
+          AI reads the facts in it to score jobs and write cover letters. Your file is never changed: you apply with your own
+          CV. The text is sent to the AI provider you chose in Settings, without your email, phone number and links.
         </Message>
       )}
-      {isLatex && <Message tone="info">Your own design stays as it is.</Message>}
-      {wanted.map((used) => (
+      {isLatex && <Message tone="info">AI can adapt this CV to a job. Your own design stays as it is.</Message>}
+      {wanted.map(({ path }, index) => (
         <Field
-          key={used}
-          label={`Picture: ${used}`}
-          hint="Your CV uses this picture. JPG or PNG."
+          key={index}
+          label={photoLabel(index, wanted.length)}
+          hint={`Your code uses a photo here${path ? ` (${path})` : ""}. Choose a JPG or PNG and we set the path for you.`}
           type="file"
           accept="image/*"
           onChange={(event) => {
             const chosen = event.target.files?.[0];
-            setPictures(({ [used]: _, ...others }) => (chosen ? { ...others, [used]: chosen } : others));
+            setPhotos(({ [index]: _, ...others }) => (chosen ? { ...others, [index]: chosen } : others));
           }}
         />
       ))}

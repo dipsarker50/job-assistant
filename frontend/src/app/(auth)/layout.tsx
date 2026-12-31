@@ -12,6 +12,7 @@ const example: CardJob = {
   score: 86,
   evaluation: null,
   visa: null,
+  cv: null,
   cvDocument: { id: "example", status: "ready", approvedAt: null },
 };
 

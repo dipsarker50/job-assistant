@@ -4,7 +4,7 @@ import { isGoodMatch, nextStep } from "@/lib/next-step";
 import type { ListedJob } from "@/types";
 
 type Props = {
-  job: Pick<ListedJob, "id" | "title" | "applyUrl" | "status" | "scoring" | "score" | "evaluation" | "cvDocument">;
+  job: Pick<ListedJob, "id" | "title" | "applyUrl" | "status" | "scoring" | "score" | "evaluation" | "cv" | "cvDocument">;
   threshold: number;
   variant?: ButtonVariant;
   className?: string;

@@ -117,9 +117,9 @@ def explain(output):
         message = re.sub(r"^! ?(LaTeX Error: )?", "", message).strip()
         missing = re.search(r"(?:File|picture or PDF file) [`']([^']+)'(?: not found|$)", message)
         if missing:
-            name = missing.group(1)
+            name = missing.group(1).strip('"')  # Quoted when it contains spaces.
             is_picture = PICTURE_NAME.fullmatch(name.rpartition("/")[2]) or "." not in name
-            message = f"The picture {name} is missing. Add it to this CV" if is_picture else f"{name} is not available here"
+            message = f"The photo {name} is missing. Upload it in this CV" if is_picture else f"{name} is not available here"
         if "reading PNG" in message or "reading JPEG" in message:
             message = "A picture is damaged. Choose it again"
         if message.startswith("Font ") and "not loadable" in message:

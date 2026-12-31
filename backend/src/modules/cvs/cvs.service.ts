@@ -8,10 +8,11 @@ import {
 } from "@nestjs/common";
 import { UserDatabase } from "../../database/user-database.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { CompilerService, type CompileResult } from "./compiler.service.js";
-import { CvFilesService, type NewCvFile } from "./cv-files.service.js";
-import type { Contact, CreateCvDto, Profile, SaveBlocksDto, UpdateCvDto } from "./dto/cv.dto.js";
+import { CompilerService } from "./compiler.service.js";
+import { CvFilesService, type NewCvFile, readPhoto } from "./cv-files.service.js";
+import type { CreateCvDto, Profile, SaveBlocksDto, UpdateCvDto } from "./dto/cv.dto.js";
 import { type Block, carryOver, findBlocks, lockedSections, makeCustomBlock } from "./latex/blocks.js";
+import { findPhotos, photoName, setPhotoPath } from "./latex/photos.js";
 
 const MAX_CVS = 10;
 const KEPT_VERSIONS = 20;
@@ -21,10 +22,10 @@ const cvFields = {
   name: true,
   isDefault: true,
   tailorMode: true,
-  design: true,
-  showPhoto: true,
+  kind: true,
   profileConfirmedAt: true,
   updatedAt: true,
+  files: { where: { kind: "original" }, select: { name: true } },
 } as const;
 const versionFields = { id: true, number: true, error: true, errorLine: true, createdAt: true } as const;
 
@@ -36,8 +37,8 @@ export class CvsService {
     @Inject(CvFilesService) private readonly files: CvFilesService,
   ) {}
 
-  list(userId: string) {
-    return this.database.run(userId, (tx) =>
+  async list(userId: string) {
+    const cvs = await this.database.run(userId, (tx) =>
       tx.cv.findMany({
         where: { userId },
         select: {
@@ -47,32 +48,36 @@ export class CvsService {
         orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
       }),
     );
+    return cvs.map(withFileName);
   }
 
   async create(userId: string, { name, source }: CreateCvDto) {
     await this.checkCvLimit(userId);
-    return this.insert(userId, { name }, source, await this.compiler.compile(userId, source));
+    const compiled = await this.compiler.compile(userId, source);
+    return this.insert(userId, { name }, async (tx, cvId) => {
+      await tx.cvVersion.create({
+        data: { userId, cvId, number: 1, source, blocks: findBlocks(source), ...compiled },
+        select: { id: true },
+      });
+    });
   }
 
-  /** Saves a new CV with its first version. */
-  insert(
+  /** Saves a CV that came as a PDF, Word file or text. It has no versions, because we never change it. */
+  insertFile(userId: string, name: string, files: NewCvFile[]) {
+    return this.insert(userId, { name, kind: "file" }, async (tx, cvId) => {
+      for (const file of files) await this.files.add(tx, userId, cvId, file);
+    });
+  }
+
+  private insert(
     userId: string,
-    data: { name: string; design?: string; contact?: Contact; profile?: Profile },
-    source: string,
-    compiled: CompileResult,
-    files: NewCvFile[] = [],
+    data: { name: string; kind?: "file" },
+    fill: (tx: Prisma.TransactionClient, cvId: string) => Promise<void>,
   ): Promise<{ id: string }> {
     return this.database.run(userId, async (tx) => {
       const count = await tx.cv.count({ where: { userId } });
-      const cv = await tx.cv.create({
-        data: { ...data, userId, isDefault: count === 0 },
-        select: { id: true },
-      });
-      await tx.cvVersion.create({
-        data: { userId, cvId: cv.id, number: 1, source, blocks: findBlocks(source), ...compiled },
-        select: { id: true },
-      });
-      for (const file of files) await this.files.add(tx, userId, cv.id, file);
+      const cv = await tx.cv.create({ data: { ...data, userId, isDefault: count === 0 }, select: { id: true } });
+      await fill(tx, cv.id);
       return cv;
     });
   }
@@ -84,19 +89,21 @@ export class CvsService {
         select: {
           ...cvFields,
           profile: true,
-          contact: true,
-          files: {
-            where: { kind: { in: ["picture", "original"] } },
-            select: { kind: true, name: true, size: true },
-            orderBy: { createdAt: "asc" },
-          },
           versions: { select: versionFields, orderBy: { number: "desc" } },
         },
       }),
     );
     if (!cv) throw new NotFoundException("CV not found");
+    const shared = withFileName(cv);
+    if (cv.kind === "file") return { ...shared, source: "", blocks: [], lockedSections: [], photos: [] };
     const { source, blocks } = await this.latest(userId, id);
-    return { ...cv, source, blocks: withText(source, blocks), lockedSections: lockedSections(source) };
+    return {
+      ...shared,
+      source,
+      blocks: withText(source, blocks),
+      lockedSections: lockedSections(source),
+      photos: await this.photos(userId, id, source),
+    };
   }
 
   async update(userId: string, id: string, changes: UpdateCvDto) {
@@ -105,7 +112,7 @@ export class CvsService {
       if (changes.isDefault) {
         await tx.cv.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } });
       }
-      return tx.cv.update({ where: { id, userId }, data: changes, select: cvFields });
+      return withFileName(await tx.cv.update({ where: { id, userId }, data: changes, select: cvFields }));
     });
   }
 
@@ -125,26 +132,46 @@ export class CvsService {
 
   /** Adds a version. The user's choices about what may change are kept where possible. */
   async saveVersion(userId: string, cvId: string, source: string) {
-    await this.requireOwnLatex(userId, cvId);
     const previous = await this.latest(userId, cvId);
     if (previous.source === source) throw new BadRequestException("Nothing has changed");
     // The facts may have changed, so ask the user to confirm them again.
     return this.addVersion(userId, cvId, previous, source, { profileConfirmedAt: null });
   }
 
-  /** Makes the PDF again after a picture was added, replaced or removed. */
-  async rebuild(userId: string, cvId: string) {
+  /** Saves a photo, writes its path into the code and makes the PDF again. The facts stay confirmed. */
+  async setPhoto(userId: string, cvId: string, number: number, content: unknown) {
+    const { extension, ...file } = readPhoto(content);
     const previous = await this.latest(userId, cvId);
-    if (!previous.error) return this.addVersion(userId, cvId, previous, previous.source, {});
+    const photos = findPhotos(previous.source);
+    const photo = photos[number - 1];
+    if (!photo) throw new BadRequestException("Your code has no place for this photo. Reload the page.");
+    const name = photoName(photos, photo, extension);
+    const source = setPhotoPath(previous.source, photo, name);
+    const used = findPhotos(source).map(({ path }) => path);
+    await this.files.savePicture(userId, cvId, { ...file, kind: "picture", name }, used);
+    if (!previous.error) return this.addVersion(userId, cvId, previous, source, {});
     // Without a PDF there is nothing to keep, so repair this version.
-    const compiled = await this.compiler.compile(userId, previous.source, await this.files.pictures(userId, cvId));
+    const compiled = await this.compiler.compile(userId, source, await this.files.pictures(userId, cvId));
+    const blocks = carryOver(previous.source, previous.blocks, source);
     return this.database.run(userId, (tx) =>
-      tx.cvVersion.update({ where: { id: previous.id, userId }, data: compiled, select: versionFields }),
+      tx.cvVersion.update({
+        where: { id: previous.id, userId },
+        data: { source, blocks, ...compiled },
+        select: versionFields,
+      }),
     );
   }
 
+  /** The photos the code asks for, and whether each one was uploaded. */
+  private async photos(userId: string, cvId: string, source: string) {
+    const photos = findPhotos(source);
+    if (photos.length === 0) return [];
+    const saved = new Set((await this.files.pictures(userId, cvId)).map(({ name }) => name));
+    return photos.map(({ path }) => ({ path, saved: saved.has(path) }));
+  }
+
   /** Compiles and saves a new version, together with changes to the CV itself. */
-  async addVersion(
+  private async addVersion(
     userId: string,
     cvId: string,
     previous: { number: number; source: string; blocks: Block[] },
@@ -212,8 +239,7 @@ export class CvsService {
     return withText(source, next);
   }
 
-  async confirmProfile(userId: string, id: string, profile: Profile) {
-    await this.requireOwnLatex(userId, id);
+  confirmProfile(userId: string, id: string, profile: Profile) {
     return this.saveProfile(userId, id, profile, true);
   }
 
@@ -257,18 +283,12 @@ export class CvsService {
         select: { id: true, number: true, source: true, blocks: true, error: true },
       }),
     );
-    if (!version) throw new NotFoundException("CV not found");
+    if (!version) {
+      await this.database.run(userId, (tx) => this.requireCv(tx, userId, cvId));
+      throw new UnprocessableEntityException("Only a LaTeX CV can be changed. Send your own file for this one.");
+    }
     // Only this service writes the column, always as Block[].
     return { ...version, blocks: version.blocks as Block[] };
-  }
-
-  /** A CV with one of our designs is written from its facts, so its LaTeX is never edited. */
-  private async requireOwnLatex(userId: string, cvId: string): Promise<void> {
-    const cv = await this.database.run(userId, (tx) =>
-      tx.cv.findFirst({ where: { id: cvId, userId }, select: { design: true } }),
-    );
-    if (!cv) throw new NotFoundException("CV not found");
-    if (cv.design) throw new BadRequestException("Change the details of this CV instead");
   }
 
   async checkCvLimit(userId: string): Promise<void> {
@@ -282,6 +302,12 @@ export class CvsService {
     return cv;
   }
 }
+
+/** `file` is the name of the PDF or Word file the user uploaded. */
+const withFileName = <T extends { files: { name: string }[] }>({ files, ...cv }: T) => ({
+  ...cv,
+  file: files[0]?.name ?? null,
+});
 
 const withText = (source: string, blocks: Block[]) =>
   blocks.map((block) => ({ ...block, text: source.slice(block.start, block.end) }));

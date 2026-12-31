@@ -50,9 +50,7 @@ export function BlockChooser({ cv }: { cv: Cv }) {
         <legend className="mb-1 text-name font-[690]">AI may reword</legend>
         {cv.blocks.length === 0 && (
           <p className="text-muted">
-            {cv.design
-              ? "Fill in your facts first. Then you can choose the parts here."
-              : "No parts were found. Select text in the LaTeX tab and press “Let AI change selected text”."}
+            No parts were found. Select text in the LaTeX tab and press “Let AI change selected text”.
           </p>
         )}
         {cv.blocks.map((block) => (

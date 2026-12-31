@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { DESIGNS } from "../designs/styles.js";
-import { isPrintable } from "../latex/wording.js";
 
 const name = z.string("Enter a name").trim().min(1, "Enter a name").max(100, "This name is too long");
 
@@ -45,33 +43,8 @@ export const profileSchema = z.object({
 });
 export type Profile = z.infer<typeof profileSchema>;
 
-const webLink = z
-  .string()
-  .trim()
-  .max(300)
-  .transform((text) => (/^https?:\/\//i.test(text) || !text ? text : `https://${text}`))
-  .refine((text) => !text || URL.canParse(text), "Check your links");
-
-/** The top of a CV that is made with one of our designs. AI never sees the ways to reach a person. */
-export const contactSchema = z.object({
-  name: z.string().trim().max(100),
-  headline: z.string().trim().max(150),
-  email: z.string().trim().max(254),
-  phone: z.string().trim().max(50),
-  place: z.string().trim().max(150),
-  links: z.array(webLink).max(6).transform((items) => items.filter(Boolean)),
-  summary: z.string().trim().max(1_500),
-});
-export type Contact = z.infer<typeof contactSchema>;
-
-const printable = "Use Latin letters only. The PDF fonts cannot show some of these characters";
-const allPrintable = (value: unknown): boolean =>
-  typeof value === "string" ? isPrintable(value) : Object.values(value as object).every(allPrintable);
-export const saveDetailsSchema = z.object({ profile: profileSchema, contact: contactSchema }).refine(allPrintable, printable);
-export type SaveDetailsDto = z.infer<typeof saveDetailsSchema>;
-
-export const saveDesignSchema = z.object({ design: z.enum(DESIGNS, "Unknown design"), showPhoto: z.boolean() });
-export type SaveDesignDto = z.infer<typeof saveDesignSchema>;
+export const findPhotosSchema = z.object({ source });
+export type FindPhotosDto = z.infer<typeof findPhotosSchema>;
 
 export const importTextSchema = z.object({
   name,

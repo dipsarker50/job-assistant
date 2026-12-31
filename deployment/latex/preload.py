@@ -66,9 +66,6 @@ def samples():
         setup = f"\\moderncvstyle{{{style}}}\\moderncvcolor{{blue}}\\name{{A}}{{B}}\\title{{C}}\\phone[mobile]{{1}}\\email{{a@example.com}}\\homepage{{example.com}}\\social[linkedin]{{a}}\\social[github]{{a}}\\address{{a}}{{b}}{{c}}"
         body = r"\makecvtitle\section{A}\cventry{2020}{a}{b}{c}{d}{e}\cvitem{a}{b}\cvdoubleitem{a}{b}{c}{d}\cvlistitem{a}\subsection{B}"
         yield f"moderncv-{style}", document(setup, body, "11pt,a4paper,sans", "moderncv"), False
-    # The three designs in backend/src/modules/cvs/designs need these.
-    for font in (r"\usepackage{XCharter}", r"\usepackage[sfdefault,lining]{FiraSans}", r"\usepackage[default]{sourcesanspro}"):
-        yield f"design {font}", document(font + r"\usepackage{titlesec,enumitem,tikz}\usepackage[hidelinks]{hyperref}", TEXT + LISTS, "a4paper,10pt"), True
     for name in REQUIRED:
         yield name, package(name), True
     for name in OPTIONAL:

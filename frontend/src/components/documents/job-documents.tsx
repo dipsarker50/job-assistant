@@ -29,8 +29,13 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
   const upload = useAction();
   const query = useSearchParams();
   const ready = cvs.filter((cv) => cv.profileConfirmedAt);
+  /** Only these can be changed for a job. */
+  const latex = ready.filter((cv) => cv.kind === "latex");
+  const scoredWith = ready.find((cv) => cv.id === job.cv?.id) ?? ready.find((cv) => cv.isDefault) ?? ready[0];
+  /** A PDF or Word CV is sent as it is. */
+  const own = scoredWith?.kind === "file" ? scoredWith : null;
   // "Create CV" on other pages leads here and opens the window at once.
-  const [open, setOpen] = useState<Kind | null>(query.get("create") === "cv" && ready.length > 0 ? "cv" : null);
+  const [open, setOpen] = useState<Kind | null>(query.get("create") === "cv" && latex.length > 0 ? "cv" : null);
 
   function close() {
     setOpen(null);
@@ -54,7 +59,8 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
 
   const others = kinds.filter(({ kind }) => {
     const same = documents.filter((item) => item.kind === kind);
-    return same.length > 0 && same.every((item) => item.status !== "pending");
+    if (kind === "cv" && latex.length === 0) return false;
+    return (same.length > 0 || (kind === "cv" && own)) && same.every((item) => item.status !== "pending");
   });
   return (
     <Section title="Documents">
@@ -72,13 +78,27 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
       )}
       <div aria-live="polite">
         <Rows>
+          {own && (
+            <Row title={own.name} note="Your own CV. You apply with this file.">
+              {own.file ? (
+                <a href={`/api/cvs/${own.id}/original`} download={own.file} className={buttonStyle("outline")}>
+                  Download<span className="sr-only">: {own.file}</span>
+                </a>
+              ) : (
+                <Link href={`/cvs/${own.id}`} className={buttonStyle("outline")}>
+                  Open<span className="sr-only">: {own.name}</span>
+                </Link>
+              )}
+            </Row>
+          )}
           {kinds.map(({ kind, name, create }) => {
             const same = documents.filter((item) => item.kind === kind);
             if (same.length > 0) return same.map((item) => <DocumentRow key={item.id} item={item} />);
+            if (kind === "cv" && own) return null;
             return (
               <Row key={kind} title={name} note="Not written yet">
                 <Button
-                  variant={kind === "cv" ? "dark" : "outline"}
+                  variant={kind === "cv" || own ? "dark" : "outline"}
                   disabled={ready.length === 0}
                   aria-haspopup="dialog"
                   onClick={() => setOpen(kind)}
@@ -96,9 +116,9 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
         </Rows>
       </div>
       <div className="mt-3 -mb-3 -ml-3 flex flex-wrap border-line">
-        {others.map(({ kind, again }) => (
+        {others.map(({ kind, create, again }) => (
           <Button key={kind} variant="text" disabled={ready.length === 0} aria-haspopup="dialog" onClick={() => setOpen(kind)}>
-            {again}
+            {documents.some((item) => item.kind === kind) ? again : create}
           </Button>
         ))}
         <label
@@ -118,7 +138,7 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
         <Notice error={upload.error} />
       </div>
       <Dialog open={open === "cv"} title={`Create a CV for ${job.title}`} onClose={close}>
-        <CvForm job={job} cvs={ready} onStarted={started} onCancel={close} />
+        <CvForm job={job} cvs={latex} onStarted={started} onCancel={close} />
       </Dialog>
       <Dialog open={open === "letter"} title="Write a cover letter" onClose={close}>
         <LetterForm job={job} cvs={ready} userName={userName} onStarted={started} onCancel={close} />

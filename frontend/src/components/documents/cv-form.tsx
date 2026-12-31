@@ -7,7 +7,6 @@ import { Choice } from "@/components/ui/choice";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
 import { getFromBackend, sendToBackend } from "@/lib/api";
-import { PHOTO, picturesOf } from "@/lib/pictures";
 import { useAction } from "@/lib/use-action";
 import type { Block, Cv, CvSummary, Job } from "@/types";
 
@@ -22,8 +21,6 @@ export function CvForm({ job, cvs, onStarted, onCancel }: Props) {
   const cv = cvs.find((item) => item.id === cvId)!;
   const [mode, setMode] = useState(cv.tailorMode);
   const [blocks, setBlocks] = useState<Block[] | null>(null);
-  const [hasPhoto, setHasPhoto] = useState(false);
-  const [photo, setPhoto] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,7 +30,6 @@ export function CvForm({ job, cvs, onStarted, onCancel }: Props) {
         if (!current) return;
         setBlocks(loaded.blocks);
         setMode(loaded.tailorMode);
-        setHasPhoto(Boolean(loaded.design && loaded.showPhoto && picturesOf(loaded).some(({ name }) => name === PHOTO)));
       },
       (problem: Error) => current && setLoadError(problem.message),
     );
@@ -50,7 +46,7 @@ export function CvForm({ job, cvs, onStarted, onCancel }: Props) {
     event.preventDefault();
     void action.run(async () => {
       const blockIds = chosen.map((block) => block.id);
-      await sendToBackend("POST", `/jobs/${job.id}/documents/cv`, { cvId, mode, blockIds, ...(hasPhoto && { photo }) });
+      await sendToBackend("POST", `/jobs/${job.id}/documents/cv`, { cvId, mode, blockIds });
       onStarted();
     });
   }
@@ -100,11 +96,6 @@ export function CvForm({ job, cvs, onStarted, onCancel }: Props) {
           </Choice>
         ))}
       </fieldset>
-      {hasPhoto && (
-        <Choice type="checkbox" checked={photo} onChange={(event) => setPhoto(event.target.checked)}>
-          Include my photo
-        </Choice>
-      )}
       <p className="text-muted">Your confirmed facts, these parts and the job post are sent to your AI provider.</p>
       <Notice error={loadError ?? action.error} />
       <div className="flex flex-wrap gap-3">

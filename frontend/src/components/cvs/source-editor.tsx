@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PhotoList } from "@/components/cvs/photo-list";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextArea } from "@/components/ui/text-area";
@@ -44,6 +45,7 @@ export function SourceEditor({ cv }: { cv: Cv }) {
 
   return (
     <div ref={area} className="grid gap-4">
+      <PhotoList cv={cv} blocked={changed || save.pending} />
       <TextArea
         label="Your CV code"
         hint={changed ? "You have changes that are not saved." : "All changes saved."}
