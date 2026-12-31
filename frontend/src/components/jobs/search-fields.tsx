@@ -19,7 +19,7 @@ export function SearchFields({ initial }: { initial?: SearchChoices }) {
       {source === "linkedin" ? (
         <Field label="Location" name="location" defaultValue={filters?.location ?? "Bangladesh"} maxLength={100} />
       ) : (
-        <>
+        <div className="grid gap-4 wide:grid-cols-2">
           <Select label="Type" name="jobType" defaultValue={filters?.jobType}>
             <option value="">Any</option>
             <option value="fulltime">Full-time</option>
@@ -33,17 +33,19 @@ export function SearchFields({ initial }: { initial?: SearchChoices }) {
             <option value="Mid">Mid</option>
             <option value="Top">Top</option>
           </Select>
-        </>
+        </div>
       )}
+      <div className="grid grid-cols-2 gap-4">
         <Select label="Posted in" name="postedWithinDays" defaultValue={filters?.postedWithinDays ?? 7}>
           <option value="1">Past day</option>
           <option value="7">Past week</option>
           <option value="30">Past month</option>
         </Select>
         <Field label="Most jobs" name="maxJobs" type="number" min={1} max={100} defaultValue={initial?.maxJobs ?? 25} required />
-      <label className="flex min-h-11 items-center gap-2.5 self-end">
-        <input type="checkbox" name="remote" defaultChecked={filters?.remote}  />
-        Remote jobs
+      </div>
+      <label className="flex min-h-11.5 items-center gap-3 font-[560]">
+        <input type="checkbox" name="remote" defaultChecked={filters?.remote} />
+        Remote jobs only
       </label>
     </>
   );

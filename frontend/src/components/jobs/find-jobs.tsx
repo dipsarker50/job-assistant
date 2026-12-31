@@ -1,72 +1,73 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PasteJobForm } from "@/components/jobs/paste-job-form";
 import { SearchForm } from "@/components/jobs/search-form";
 import { Button } from "@/components/ui/button";
-import { Reveal } from "@/components/ui/reveal";
-import { Thumb } from "@/components/ui/thumb";
+import { type ButtonVariant, buttonStyle } from "@/components/ui/button-style";
+import { Dialog } from "@/components/ui/dialog";
+import { Tabs } from "@/components/ui/tabs";
 import type { CvSummary } from "@/types";
 
 const tabs = { search: "Search", paste: "Paste a job" };
-type Tab = keyof typeof tabs;
 
-/** The page heading with the forms that add jobs. They start open while there are no jobs. */
-export function FindJobs({ cvs, startOpen }: { cvs: CvSummary[]; startOpen: boolean }) {
-  const [tab, setTab] = useState<Tab>("search");
-  const [open, setOpen] = useState(startOpen);
+type Props = { cvs: CvSummary[]; variant?: ButtonVariant; className?: string };
+
+/** The button that opens the window for adding jobs. */
+export function FindJobs({ cvs, variant, className }: Props) {
+  const router = useRouter();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<keyof typeof tabs>("search");
   const ready = cvs.filter((cv) => cv.profileConfirmedAt);
+  const close = () => setOpen(false);
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="title">Jobs</h1>
-        <Button
-          variant={open ? "secondary" : "primary"}
-          aria-expanded={open}
-          aria-controls="find-jobs"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Close" : "Find jobs"}
-        </Button>
-      </div>
-      <Reveal id="find-jobs" open={open} keep>
-        <section className="panel m-px mt-4 p-5">
-          <h2 className="heading">Find jobs</h2>
-          {ready.length === 0 ? (
-            <p className="mt-2 text-muted">
-              Jobs are scored against your CV.{" "}
-              <Link href="/cvs" className="link text-ink">
-                Add a CV and confirm its facts
-              </Link>{" "}
-              first.
-            </p>
-          ) : (
-            <>
-              <div role="tablist" className="relative my-4 flex gap-1">
-                <Thumb active={tab} />
-                {(Object.keys(tabs) as Tab[]).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === id}
-                    onClick={() => setTab(id)}
-                    className="choice"
-                  >
-                    {tabs[id]}
-                  </button>
-                ))}
-              </div>
-              {tab === "search" ? (
-                <SearchForm cvs={ready} onStarted={() => setOpen(false)} />
-              ) : (
-                <PasteJobForm cvs={ready} />
-              )}
-            </>
-          )}
-        </section>
-      </Reveal>
+      <Button variant={variant} className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Find jobs
+      </Button>
+      <Dialog open={open} title="Find jobs" onClose={close}>
+        {ready.length === 0 ? (
+          <>
+            <p>Jobs are scored against your CV. Add a CV and confirm its facts first.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/cvs" onNavigate={close} className={buttonStyle()}>
+                Open CVs
+              </Link>
+              <Button variant="outline" onClick={close}>
+                Cancel
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Tabs label="How to add jobs" tabs={tabs} current={tab} onChange={setTab} />
+            {tab === "search" ? (
+              <SearchForm
+                cvs={ready}
+                onCancel={close}
+                onStarted={() => {
+                  close();
+                  if (path !== "/jobs") router.push("/jobs");
+                  router.refresh();
+                }}
+              />
+            ) : (
+              <PasteJobForm
+                cvs={ready}
+                onCancel={close}
+                onAdded={(id) => {
+                  close();
+                  router.push(`/jobs/${id}`);
+                }}
+              />
+            )}
+          </>
+        )}
+      </Dialog>
     </>
   );
 }

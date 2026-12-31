@@ -34,10 +34,10 @@ export function TwoFactorForm() {
         autoFocus
         required
       />
-      <Button type="submit" disabled={action.pending}>
-        {action.pending ? "Checking…" : "Continue"}
+      <Button type="submit" action={action} busy="Checking…">
+        Continue
       </Button>
-      <Button type="button" variant="secondary" onClick={() => setUseBackup(!useBackup)}>
+      <Button type="button" variant="outline" onClick={() => setUseBackup(!useBackup)}>
         {useBackup ? "Use my authenticator app" : "Use a backup code"}
       </Button>
     </form>

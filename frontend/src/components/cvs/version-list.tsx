@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/notice";
+import { Row, Rows } from "@/components/ui/rows";
+import { showToast } from "@/components/ui/toast";
 import { getFromBackend, sendToBackend } from "@/lib/api";
+import { capitalize, formatMoment } from "@/lib/time";
 import { useAction } from "@/lib/use-action";
 import type { Cv } from "@/types";
 
-export function VersionList({ cv }: { cv: Cv }) {
+export function VersionList({ cv, timezone }: { cv: Cv; timezone: string }) {
   const router = useRouter();
   const action = useAction();
 
@@ -16,34 +20,37 @@ export function VersionList({ cv }: { cv: Cv }) {
     action.run(async () => {
       const { source } = await getFromBackend<{ source: string }>(`/cvs/${cv.id}/versions/${versionId}`);
       await sendToBackend("POST", `/cvs/${cv.id}/versions`, { source });
+      showToast("Restored as a new version.");
       router.refresh();
-      return "Restored as a new version.";
     });
 
   return (
-    <div className="grid gap-3">
-      <p className="text-sm text-muted">The newest 20 versions are kept.</p>
-      <Notice error={action.error} success={action.success} />
-      <ul className="divide-y divide-line panel">
+    <div className="grid gap-4">
+      <Notice error={action.error} />
+      <Rows label="Versions">
         {cv.versions.map((version, index) => (
-          <li key={version.id} className="flex flex-wrap items-center gap-3 p-4">
-            <span className="font-medium">Version {version.number}</span>
-            <time dateTime={version.createdAt} className="text-muted" suppressHydrationWarning>
-              {new Date(version.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
-            </time>
-            {version.error && <span className="text-danger">Does not compile</span>}
-            <span className="ml-auto">
-              {index === 0 ? (
-                "Current"
-              ) : (
-                <Button variant="secondary" disabled={action.pending} onClick={() => restore(version.id)}>
-                  Restore
-                </Button>
-              )}
-            </span>
-          </li>
+          <Row
+            key={version.id}
+            title={`Version ${version.number}`}
+            note={
+              <time dateTime={version.createdAt}>{capitalize(formatMoment(version.createdAt, timezone))}</time>
+            }
+            label={
+              <>
+                {version.error && <Label tone="bad">Does not compile</Label>}
+                {index === 0 && <Label>Current</Label>}
+              </>
+            }
+          >
+            {index > 0 && (
+              <Button variant="outline" action={action} busy="Restoring…" onClick={() => restore(version.id)}>
+                Restore<span className="sr-only"> version {version.number}</span>
+              </Button>
+            )}
+          </Row>
         ))}
-      </ul>
+      </Rows>
+      <p className="text-small text-muted">The newest 20 versions are kept.</p>
     </div>
   );
 }

@@ -33,8 +33,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
         hint="At least 12 characters. You will be logged out everywhere."
         required
       />
-      <Button type="submit" disabled={action.pending}>
-        {action.pending ? "Saving…" : "Save password"}
+      <Button type="submit" action={action} busy="Saving…">
+        Save password
       </Button>
     </form>
   );

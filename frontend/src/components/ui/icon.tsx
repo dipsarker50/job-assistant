@@ -1,18 +1,34 @@
 const paths = {
-  home: "M3.5 10.5 12 4l8.5 6.5V20h-6v-5.5h-5V20h-6z",
-  jobs: "M3.5 8h17v11.5h-17zM9 8V4.5h6V8M3.5 13h17",
-  daily: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2",
-  cvs: "M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 16h6",
-  settings: "M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9M15 5.5v4M9 14.5v4",
-  system: "M4 5h16v11H4zM9 20h6M12 16v4",
-  light: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4",
-  dark: "M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z",
-  logout: "M14 4.5H5v15h9M10 12h10M16.5 8.5 20 12l-3.5 3.5",
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  jobs: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+  daily: "M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z",
+  cvs: "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
+  check: "M5 12.5l4.5 4.5L19 7",
+  cross: "M7 7l10 10M17 7L7 17",
+  back: "M15 5l-7 7 7 7",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  info: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v5M12 16.2v.1",
+  busy: "M12 3a9 9 0 109 9",
 };
 
-export function Icon({ name }: { name: keyof typeof paths }) {
+type Props = { name: keyof typeof paths; size?: number; className?: string };
+
+export function Icon({ name, size = 22, className = "" }: Props) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className={`shrink-0 ${name === "busy" ? "animate-spin" : ""} ${className}`}
+    >
       <path d={paths[name]} />
     </svg>
   );

@@ -1,18 +1,59 @@
-import type { ComponentProps } from "react";
+"use client";
 
-const styles = {
-  primary: "bg-action text-on-action hover:bg-action-hover",
-  secondary: "border border-edge bg-surface hover:bg-sunken",
-  danger: "border border-danger bg-surface text-danger hover:bg-danger hover:text-surface",
+import { type ComponentProps, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ButtonVariant, buttonStyle } from "@/components/ui/button-style";
+import { Icon } from "@/components/ui/icon";
+
+type Props = ComponentProps<"button"> & {
+  variant?: ButtonVariant;
+  /** The action it starts. The button then shows the progress and the result by itself. */
+  action?: { pending: boolean; error: string | null };
+  busy?: string;
+  done?: string;
 };
 
-type Props = ComponentProps<"button"> & { variant?: keyof typeof styles };
+/** Several buttons can share one action. Only the pressed one shows its progress. */
+let pressed: HTMLButtonElement | null = null;
 
-export function Button({ variant = "primary", className = "", ...props }: Props) {
+export function Button({ variant, className, action, busy, done, disabled, children, onClick, ...props }: Props) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [shown, setShown] = useState<"busy" | "done" | null>(null);
+  const [width, setWidth] = useState<number>();
+  const pending = action?.pending ?? false;
+  const failed = Boolean(action?.error);
+
+  useLayoutEffect(() => {
+    if (pending) {
+      if (pressed !== ref.current) return;
+      setWidth(ref.current!.offsetWidth);
+      setShown("busy");
+    } else setShown((now) => (now === "busy" && done && !failed ? "done" : null));
+  }, [pending, failed, done]);
+
+  useEffect(() => {
+    if (shown !== "done") return;
+    const timer = setTimeout(() => setShown(null), 1_600);
+    return () => clearTimeout(timer);
+  }, [shown]);
+
   return (
     <button
-      className={`press min-h-11 shrink-0 whitespace-nowrap rounded-control px-4 text-[0.9375rem] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
+      ref={ref}
+      className={buttonStyle(variant, className)}
+      style={shown ? { minWidth: width } : undefined}
+      // A busy button stays enabled, so that it keeps the focus.
+      disabled={shown === "busy" ? false : disabled || pending}
+      aria-busy={shown === "busy" || undefined}
+      onClick={(event) => {
+        if (shown === "busy") return event.preventDefault();
+        pressed = event.currentTarget;
+        onClick?.(event);
+      }}
       {...props}
-    />
+    >
+      {shown === "busy" && <Icon name="busy" size={20} />}
+      {shown === "done" && <Icon name="check" size={20} />}
+      {shown === "busy" ? (busy ?? children) : shown === "done" ? done : children}
+    </button>
   );
 }

@@ -1,72 +1,74 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
+import type { CSSProperties } from "react";
+import { isGoodMatch } from "@/lib/next-step";
 
 type Point = { id: string; title: string; company: string; score: number; href?: string };
 
-/** Dots closer than this many points would touch, so the next one sits above. */
-const APART = 5;
-/** Height of one level of dots, in pixels. */
-const STEP = 26;
+/** Puts a dot one level higher when it would touch the one before it. `apart` is in points of score. */
+function levels(points: Point[], apart: number) {
+  const ends: number[] = [];
+  return points.map(({ score }) => {
+    const free = ends.findIndex((end) => score - end >= apart);
+    const level = free === -1 ? ends.length : free;
+    ends[level] = score;
+    return level;
+  });
+}
 
-/** Every job as a dot between 0 and 100. The yellow part holds the good matches. */
+const dot = (score: number, threshold: number) =>
+  `grid size-11.5 place-items-center rounded-full border-4 border-card bg-clip-padding text-small font-bold ${isGoodMatch(score, threshold) ? "bg-accent-fill text-white" : "bg-track"}`;
+
+/** Every job on a line from 0 to 100. The blue part starts at the user's limit. */
 export function MatchScale({ points, threshold }: { points: Point[]; threshold: number }) {
-  const tops: number[] = [];
-  const dots = points
-    .toSorted((a, b) => a.score - b.score)
-    .map((point) => {
-      const free = tops.findIndex((last) => point.score - last >= APART);
-      const level = free === -1 ? tops.length : free;
-      tops[level] = point.score;
-      return { ...point, level };
-    });
-  const height = Math.max(tops.length, 3) * STEP + 18;
-
+  const sorted = points.toSorted((a, b) => a.score - b.score);
+  // On a phone the line is short, so dots touch sooner.
+  const narrow = levels(sorted, 15);
+  const wide = levels(sorted, 8);
   return (
-    <div className="px-3 pt-8">
-      <ul className="relative border-b-2 border-ink" style={{ height }}>
-        <li aria-hidden="true" className="absolute inset-y-0 right-0" style={{ left: `${threshold}%` }}>
-          <span className="scale-zone absolute inset-0 rounded-t-control bg-mark" />
-          <span className="absolute right-0 bottom-full mb-1.5 text-[0.9375rem] font-semibold whitespace-nowrap">
-            Good match, {threshold}+
-          </span>
-        </li>
-        {dots.map((dot) => {
-          const good = dot.score >= threshold;
-          const look = `block size-3 rounded-full min-[24rem]:size-4 border-2 sm:size-5 ${good ? "border-on-mark bg-on-mark" : "border-ink bg-surface"}`;
-          return (
+    <div
+      className="px-5.5 [--level:var(--narrow)] wide:[--level:var(--wide)]"
+      style={{ "--narrow": Math.max(0, ...narrow), "--wide": Math.max(0, ...wide) } as CSSProperties}
+    >
+      <div className="relative" style={{ height: "calc(var(--level) * 50px + 46px)" }}>
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-5 h-1.75 overflow-hidden rounded-pill bg-track">
+          <div className="absolute inset-y-0 right-0 bg-accent" style={{ left: `${threshold}%` }} />
+        </div>
+        <ul>
+          {sorted.map((job, index) => (
             <li
-              key={dot.id}
-              className="group absolute bottom-1.5 z-1 transition-[translate,left] duration-500 ease-(--spring) hover:z-10 focus-within:z-10"
-              style={{ left: `${dot.score}%`, translate: `-50% ${-dot.level * STEP}px` }}
+              key={job.id}
+              className="absolute bottom-0 [--level:var(--narrow)] wide:[--level:var(--wide)]"
+              style={
+                {
+                  left: `${job.score}%`,
+                  translate: "-50% calc(var(--level) * -50px)",
+                  "--narrow": narrow[index],
+                  "--wide": wide[index],
+                } as CSSProperties
+              }
             >
-              <span className="scale-dot block" style={{ animationDelay: `${120 + dot.score * 4}ms` }}>
-                {dot.href ? (
-                  <Link
-                    href={dot.href}
-                    transitionTypes={["nav-forward"]}
-                    aria-label={`${dot.title}, ${dot.company}, ${dot.score} out of 100`}
-                    className={`${look} transition-[scale] duration-400 ease-(--spring-lively) hover:scale-125 active:scale-110`}
-                  />
-                ) : (
-                  <span className={look} />
-                )}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute bottom-full scale-label mb-2 w-max max-w-[min(14rem,45vw)] rounded-control bg-action px-3 py-2 text-sm text-on-action ${dot.score > 50 ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
-              >
-                <strong>{dot.score}</strong> {dot.title}
-                <span className="block opacity-80">{dot.company}</span>
-              </span>
+              {job.href ? (
+                <Link
+                  href={job.href}
+                  title={`${job.title}, ${job.company}`}
+                  aria-label={`${job.title}, ${job.company}, score ${job.score}`}
+                  className={`press ${dot(job.score, threshold)}`}
+                >
+                  {job.score}
+                </Link>
+              ) : (
+                <span className={dot(job.score, threshold)}>{job.score}</span>
+              )}
             </li>
-          );
-        })}
-      </ul>
-      <div aria-hidden="true" className="relative mt-1 h-5 text-sm text-muted">
-        {[0, 50, 100].map((mark) => (
-          <span key={mark} className="absolute -translate-x-1/2" style={{ left: `${mark}%` }}>
-            {mark}
-          </span>
-        ))}
+          ))}
+        </ul>
+      </div>
+      <div aria-hidden="true" className="relative mt-2 h-6 text-small font-semibold">
+        {threshold > 15 && <span className="absolute left-0 -translate-x-1/2">0</span>}
+        <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(Math.max(threshold, 10), 90)}%` }}>
+          Your limit, {threshold}
+        </span>
+        {threshold < 75 && <span className="absolute left-full -translate-x-1/2">100</span>}
       </div>
     </div>
   );

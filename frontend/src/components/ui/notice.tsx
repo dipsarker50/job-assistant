@@ -1,18 +1,13 @@
+import { Message } from "@/components/ui/message";
+
 /** Shows the result of an action and announces it to screen readers. */
 export function Notice({ error, success }: { error?: string | null; success?: string | null }) {
   if (error) {
     return (
-      <p role="alert" className="settle text-sm font-medium text-danger">
+      <Message tone="bad" role="alert">
         {error}
-      </p>
+      </Message>
     );
   }
-  if (success) {
-    return (
-      <p role="status" className="settle text-sm font-medium text-good">
-        {success}
-      </p>
-    );
-  }
-  return null;
+  return success ? <Message role="status">{success}</Message> : null;
 }

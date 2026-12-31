@@ -1,38 +1,38 @@
 import type { ReactNode } from "react";
-import { MatchScale } from "@/components/jobs/match-scale";
-import { ThemeSwitch } from "@/components/layout/theme-switch";
-import { getTheme } from "@/lib/theme";
+import { type CardJob, JobCard } from "@/components/jobs/job-card";
+import { Logo } from "@/components/layout/logo";
 
-const examples = [
-  ["Backend Developer", "Company A", 31],
-  ["Support Engineer", "Company B", 44],
-  ["Junior Web Developer", "Company C", 52],
-  ["React Developer", "Company D", 68],
-  ["Software Engineer", "Company E", 71],
-  ["Full Stack Developer", "Company F", 86],
-].map(([title, company, score]) => ({ id: String(title), title: String(title), company: String(company), score: Number(score) }));
+const example: CardJob = {
+  title: "Full-Stack Developer",
+  company: "Northfield Software",
+  employmentType: "Full-time",
+  status: "open",
+  seenAt: null,
+  scoring: "done",
+  score: 86,
+  evaluation: null,
+  cvDocument: { id: "example", status: "ready", approvedAt: null },
+};
 
-export default async function AuthLayout({ children }: { children: ReactNode }) {
-  const theme = await getTheme();
+export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(24rem,2fr)_3fr]">
-      <main className="flex flex-col gap-10 bg-surface px-5 py-6 sm:px-10">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-lg font-bold tracking-tight">Job Assistant</p>
-          <ThemeSwitch initial={theme} />
+    <div className="grid min-h-dvh wide:grid-cols-2">
+      <main className="grid content-center px-5 py-10 wide:px-[16%]">
+        <div className="w-full max-w-100">
+          <div className="mb-8">
+            <Logo />
+          </div>
+          {children}
         </div>
-        <div className="m-auto w-full max-w-sm">{children}</div>
       </main>
-      <aside className="grid content-center gap-10 px-5 py-14 sm:px-10 lg:px-16">
-        <p className="max-w-[16ch] text-balance text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] leading-[1.05] font-bold tracking-tight">
-          See which jobs fit your CV
+      <aside className="grid content-center bg-stage px-5 py-12 text-white wide:px-[16%]">
+        <p className="max-w-[17ch] font-display text-title wide:text-headline">
+          It finds jobs, checks them with your CV, and helps you apply.
         </p>
-        <figure>
-          <MatchScale points={examples} threshold={60} />
-          <figcaption className="mt-4 max-w-[52ch] text-muted">
-            Example. Each dot is a job, scored from 0 to 100 against your CV. You choose where a good match starts.
-          </figcaption>
-        </figure>
+        <div className="mt-6 max-w-110 text-ink always-light">
+          <JobCard job={example} threshold={50} />
+        </div>
+        <p className="mt-4 font-[560]">This is an example job.</p>
       </aside>
     </div>
   );

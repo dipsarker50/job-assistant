@@ -1,20 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/ui/icon";
-import { Thumb } from "@/components/ui/thumb";
+import { Select } from "@/components/ui/select";
 import type { Theme } from "@/lib/theme";
 
-const themes = [
-  { id: "system", name: "Same as my device" },
-  { id: "light", name: "Light" },
-  { id: "dark", name: "Dark" },
-] as const;
-
-/** After fast clicks, only the last fade may end the fading state. */
+/** After fast changes, only the last fade may end the fading state. */
 let latest: ViewTransition | null = null;
 
-export function ThemeSwitch({ initial }: { initial: Theme }) {
+/** Changes the colours at once and remembers the choice in a cookie. */
+export function ThemeField({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState(initial);
 
   function choose(next: Theme) {
@@ -37,13 +31,10 @@ export function ThemeSwitch({ initial }: { initial: Theme }) {
   }
 
   return (
-    <div role="group" aria-label="Colours" className="relative flex w-fit">
-      <Thumb active={theme} />
-      {themes.map(({ id, name }) => (
-        <button key={id} type="button" title={name} aria-label={name} aria-pressed={theme === id} className="choice w-9 justify-center px-0" onClick={() => choose(id)}>
-          <Icon name={id} />
-        </button>
-      ))}
-    </div>
+    <Select label="Theme" value={theme} onChange={(event) => choose(event.target.value as Theme)}>
+      <option value="system">Same as my device</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </Select>
   );
 }

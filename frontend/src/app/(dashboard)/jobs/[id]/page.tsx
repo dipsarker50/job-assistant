@@ -1,10 +1,21 @@
-import Link from "next/link";
-import { PageMotion } from "@/components/layout/page-motion";
+import Link from "@/components/ui/link";
 import { JobDocuments } from "@/components/documents/job-documents";
-import { JobActions } from "@/components/jobs/job-actions";
+import { AllJobsLink } from "@/components/jobs/all-jobs-link";
+import { JobPlace } from "@/components/jobs/job-board";
 import { JobNotes } from "@/components/jobs/job-notes";
-import { ScoreCard } from "@/components/jobs/score-card";
-import { formatDate, sourceNames } from "@/lib/jobs";
+import { JobStatus } from "@/components/jobs/job-status";
+import { JobSteps } from "@/components/jobs/job-steps";
+import { ApplyLink } from "@/components/jobs/next-action";
+import { ScoreAgain } from "@/components/jobs/score-again";
+import { WhyScore } from "@/components/jobs/why-score";
+import { PageMotion } from "@/components/layout/page-motion";
+import { buttonStyle } from "@/components/ui/button-style";
+import { Column, Columns } from "@/components/ui/columns";
+import { Icon } from "@/components/ui/icon";
+import { Message } from "@/components/ui/message";
+import { Section } from "@/components/ui/section";
+import { formatDay, langOf, sourceNames } from "@/lib/jobs";
+import { jobSteps, nextStep } from "@/lib/next-step";
 import { fetchFromBackend, requireUser } from "@/lib/server-api";
 import type { CvSummary, DocumentSummary, Job, Settings } from "@/types";
 
@@ -17,51 +28,91 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     fetchFromBackend<DocumentSummary[]>(`/jobs/${encodeURIComponent(id)}/documents`),
     requireUser(),
   ]);
+  const cv =
+    documents
+      .filter((item) => item.kind === "cv" && item.status !== "failed")
+      .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+  const threshold = settings.qualifyThreshold;
+  const review = nextStep(job, cv, threshold).action === "review";
   const details = [
-    ["Salary", job.salary],
+    ["Salary", job.salary ?? "Not given"],
     ["Type", job.employmentType],
     ["Level", job.seniority],
     ["Skills", job.skills.join(", ")],
-    ["Posted", job.postedAt && formatDate(job.postedAt)],
-    ["Apply before", job.deadline && formatDate(job.deadline)],
+    ["Posted", job.postedAt && formatDay(job.postedAt)],
+    ["Apply before", job.deadline && formatDay(job.deadline)],
     ["Found on", sourceNames[job.source]],
   ].filter(([, value]) => value);
 
   return (
     <PageMotion>
-      <Link href="/jobs" transitionTypes={["nav-back"]} className="link">
-        All jobs
-      </Link>
-      <h1 className="title mt-4 max-w-4xl break-words">{job.title}</h1>
-      <p className="mt-2 text-lg text-muted">
-        {job.company}, {job.location}
-      </p>
-      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr]">
-        <div className="lg:col-start-2">
-          <JobActions job={job} />
-        </div>
-        <div className="grid min-w-0 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <ScoreCard job={job} cvs={cvs} threshold={settings.qualifyThreshold} />
+      <AllJobsLink />
+      <Columns>
+        <Column>
+          <section className="panel min-w-0 px-5 py-6 wide:px-8">
+            <div className="mb-6 justify-between gap-5 wide:flex">
+              <div className="min-w-0">
+                <h1 lang={langOf(job.title)} className="font-display text-title break-words">
+                  {job.title}
+                </h1>
+                <JobPlace job={job} />
+              </div>
+              <div className="flex shrink-0 flex-wrap items-start justify-end gap-3 max-wide:mt-4 max-wide:*:w-full wide:max-w-[55%] empty:hidden">
+                {review && (
+                  <Link href={`/documents/${cv!.id}`} className={buttonStyle()}>
+                    Review CV
+                  </Link>
+                )}
+                {job.applyUrl && <ApplyLink url={job.applyUrl} variant={review ? "outline" : "main"} />}
+              </div>
+            </div>
+            <JobSteps steps={jobSteps(job, cv, threshold)} />
+            <WhyScore job={job} threshold={threshold} />
+            {job.scoringError && (
+              <div className="mt-4">
+                <Message tone={job.scoring === "pending" ? "warn" : "bad"} role="status">
+                  {job.scoringError}
+                </Message>
+              </div>
+            )}
+            <ScoreAgain job={job} cvs={cvs.filter((item) => item.profileConfirmedAt)} />
+          </section>
           <JobDocuments job={job} cvs={cvs} documents={documents} userName={user.name} />
-          <section>
-            <h2 className="heading">About the job</h2>
-            <dl className="my-5 grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]">
+          <details className="panel group px-5 py-6 wide:px-8">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-field text-name font-[690] [&::-webkit-details-marker]:hidden">
+              Full job description
+              <Icon name="down" className="transition-[rotate] duration-220 ease-app group-open:rotate-180" />
+            </summary>
+            <p lang={langOf(job.description)} className="mt-3 break-words whitespace-pre-wrap">
+              {job.description || "The website gave no description. Open the original post to read it."}
+            </p>
+          </details>
+        </Column>
+        <Column>
+          <JobStatus job={job} timezone={settings.timezone} />
+          <JobNotes job={job} />
+          <Section title="Details">
+            <dl className="-mt-2 divide-y-[1.5px] divide-line">
               {details.map(([name, value]) => (
-                <div key={name} className="contents">
-                  <dt className="text-muted">{name}</dt>
-                  <dd className="min-w-0 break-words max-sm:mb-2">{value}</dd>
+                <div key={name} className="flex justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-muted">{name}</dt>
+                  <dd className="min-w-0 text-right font-[640] break-words">{value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="max-w-[68ch] leading-7 break-words whitespace-pre-wrap">
-              {job.description || "The website gave no description. Open the original post to read it."}
-            </p>
-          </section>
-        </div>
-        <div className="lg:col-start-2">
-          <JobNotes job={job} />
-        </div>
-      </div>
+            {job.jobUrl && job.jobUrl !== job.applyUrl && (
+              <a
+                href={job.jobUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link -mb-3 inline-flex min-h-11 items-center"
+              >
+                Original job post
+              </a>
+            )}
+          </Section>
+        </Column>
+      </Columns>
     </PageMotion>
   );
 }

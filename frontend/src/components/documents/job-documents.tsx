@@ -1,36 +1,50 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ui/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
 import { CvForm } from "@/components/documents/cv-form";
 import { LetterForm } from "@/components/documents/letter-form";
 import { RefreshWhile } from "@/components/jobs/refresh-while";
 import { Button } from "@/components/ui/button";
+import { buttonStyle } from "@/components/ui/button-style";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
-import { Reveal } from "@/components/ui/reveal";
+import { Row, Rows } from "@/components/ui/rows";
+import { Section } from "@/components/ui/section";
 import { sendToBackend } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import type { CvSummary, DocumentSummary, Job } from "@/types";
 
 type Props = { job: Job; cvs: CvSummary[]; documents: DocumentSummary[]; userName: string };
+type Kind = "cv" | "letter";
+const kinds = [
+  { kind: "cv", name: "CV", create: "Create CV", again: "Create another CV" },
+  { kind: "letter", name: "Cover letter", create: "Write cover letter", again: "Write another letter" },
+] as const;
 
 export function JobDocuments({ job, cvs, documents, userName }: Props) {
   const router = useRouter();
-  const action = useAction();
-  const [open, setOpen] = useState<"cv" | "letter" | null>(null);
+  const upload = useAction();
+  const query = useSearchParams();
   const ready = cvs.filter((cv) => cv.profileConfirmedAt);
-  const isPending = (kind: string) => documents.some((item) => item.kind === kind && item.status === "pending");
-  const started = () => {
-    setOpen(null);
-    router.refresh();
-  };
+  // "Create CV" on other pages leads here and opens the window at once.
+  const [open, setOpen] = useState<Kind | null>(query.get("create") === "cv" && ready.length > 0 ? "cv" : null);
 
-  function upload(event: ChangeEvent<HTMLInputElement>) {
+  function close() {
+    setOpen(null);
+    if (query.has("create")) history.replaceState(null, "", location.pathname);
+  }
+  function started() {
+    close();
+    router.refresh();
+  }
+  function send(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
     const file = input.files?.[0];
     if (!file) return;
-    void action.run(async () => {
+    void upload.run(async () => {
       input.value = "";
       if (file.size > 5_000_000) throw new Error("This file is larger than 5 MB");
       await sendToBackend("POST", `/jobs/${job.id}/documents/upload?name=${encodeURIComponent(file.name)}`, file);
@@ -38,119 +52,140 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
     });
   }
 
+  const others = kinds.filter(({ kind }) => {
+    const same = documents.filter((item) => item.kind === kind);
+    return same.length > 0 && same.every((item) => item.status !== "pending");
+  });
   return (
-    <section className="panel grid gap-4 p-5 sm:p-6">
+    <Section title="Documents">
       <RefreshWhile active={documents.some((item) => item.status === "pending")} />
-      <h2 className="heading">Documents for this job</h2>
       {ready.length === 0 && (
-        <p className="text-sm text-muted">
-          To create a CV or letter,{" "}
-          <Link href="/cvs" className="link">
-            add a CV and confirm its facts
-          </Link>{" "}
-          first.
-        </p>
+        <div className="mb-5">
+          <Message tone="info">
+            To create a CV or a letter,{" "}
+            <Link href="/cvs" className="font-bold underline underline-offset-4">
+              add a CV and confirm its facts
+            </Link>{" "}
+            first.
+          </Message>
+        </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          disabled={ready.length === 0 || isPending("cv")}
-          aria-expanded={open === "cv"}
-          onClick={() => setOpen(open === "cv" ? null : "cv")}
+      <div aria-live="polite">
+        <Rows>
+          {kinds.map(({ kind, name, create }) => {
+            const same = documents.filter((item) => item.kind === kind);
+            if (same.length > 0) return same.map((item) => <DocumentRow key={item.id} item={item} />);
+            return (
+              <Row key={kind} title={name} note="Not written yet">
+                <Button
+                  variant={kind === "cv" ? "dark" : "outline"}
+                  disabled={ready.length === 0}
+                  aria-haspopup="dialog"
+                  onClick={() => setOpen(kind)}
+                >
+                  {create}
+                </Button>
+              </Row>
+            );
+          })}
+          {documents
+            .filter((item) => item.kind === "upload")
+            .map((item) => (
+              <DocumentRow key={item.id} item={item} />
+            ))}
+        </Rows>
+      </div>
+      <div className="mt-3 -mb-3 -ml-3 flex flex-wrap border-line">
+        {others.map(({ kind, again }) => (
+          <Button key={kind} variant="text" disabled={ready.length === 0} aria-haspopup="dialog" onClick={() => setOpen(kind)}>
+            {again}
+          </Button>
+        ))}
+        <label
+          className={buttonStyle("text", "focus-within:outline-3 focus-within:outline-accent has-disabled:opacity-65")}
         >
-          Create CV
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={ready.length === 0 || isPending("letter")}
-          aria-expanded={open === "letter"}
-          onClick={() => setOpen(open === "letter" ? null : "letter")}
-        >
-          Write cover letter
-        </Button>
-        <label className="press grid min-h-11 place-items-center rounded-control border border-edge px-4 text-[0.9375rem] font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink hover:bg-sunken">
-          {action.pending ? "Working…" : "Upload a file"}
+          {upload.pending ? "Uploading…" : "Upload a file"}
           <input
             type="file"
             className="sr-only"
             accept=".pdf,.docx,.png,.jpg,.jpeg"
-            disabled={action.pending}
-            onChange={upload}
+            disabled={upload.pending}
+            onChange={send}
           />
         </label>
       </div>
-      <Notice error={action.error} />
-      <div className="-mt-4">
-        <Reveal open={open === "cv"}>
-          <div className="pt-4">
-            <CvForm job={job} cvs={ready} onStarted={started} />
-          </div>
-        </Reveal>
-        <Reveal open={open === "letter"}>
-          <div className="pt-4">
-            <LetterForm job={job} cvs={ready} userName={userName} onStarted={started} />
-          </div>
-        </Reveal>
+      <div className="mt-4 empty:hidden">
+        <Notice error={upload.error} />
       </div>
-      {documents.length > 0 && (
-        <ul className="divide-y divide-line border-t border-line" aria-live="polite">
-          {documents.map((item) => (
-            <DocumentRow key={item.id} item={item} />
-          ))}
-        </ul>
-      )}
-    </section>
+      <Dialog open={open === "cv"} title={`Create a CV for ${job.title}`} onClose={close}>
+        <CvForm job={job} cvs={ready} onStarted={started} onCancel={close} />
+      </Dialog>
+      <Dialog open={open === "letter"} title="Write a cover letter" onClose={close}>
+        <LetterForm job={job} cvs={ready} userName={userName} onStarted={started} onCancel={close} />
+      </Dialog>
+    </Section>
   );
+}
+
+function describe({ kind, status, approvedAt }: DocumentSummary) {
+  if (status === "pending") return "AI is writing…";
+  if (kind === "upload") return "Your file";
+  if (status === "failed") return null;
+  return approvedAt ? "PDF ready" : "Waiting for your review";
 }
 
 function DocumentRow({ item }: { item: DocumentSummary }) {
   const router = useRouter();
   const action = useAction();
   const [confirming, setConfirming] = useState(false);
-  const file = `/api/documents/${item.id}/file`;
-  const state =
-    item.status === "pending"
-      ? "AI is writing…"
-      : item.kind !== "upload" && item.status === "ready"
-        ? item.approvedAt
-          ? "PDF ready"
-          : "Waiting for your review"
-        : null;
+  const written = item.kind !== "upload" && item.status === "ready";
 
   const remove = () =>
     action.run(async () => {
       await sendToBackend("DELETE", `/documents/${item.id}`);
+      setConfirming(false);
       router.refresh();
     });
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
-      <span className="min-w-0 flex-1 basis-48">
-        <span className="font-medium break-words">{item.name}</span>
-        {state && <span className="block text-muted">{state}</span>}
-        {item.error && <span className="block text-danger">{item.error}</span>}
-        <Notice error={action.error} />
-      </span>
-      {item.kind !== "upload" && item.status === "ready" && (
-        <Link href={`/documents/${item.id}`} transitionTypes={["nav-forward"]} className="link">
+    <Row
+      title={item.name}
+      note={
+        <>
+          {describe(item)}
+          {item.error && <span className="block text-bad">{item.error}</span>}
+        </>
+      }
+    >
+      {written && (
+        <Link href={`/documents/${item.id}`} className={buttonStyle(item.approvedAt ? "outline" : "dark")}>
           {item.approvedAt ? "Open" : "Review"}
+          <span className="sr-only">: {item.name}</span>
         </Link>
       )}
       {item.kind === "upload" && (
-        <a href={file} className="link">
+        <a href={`/api/documents/${item.id}/file`} className={buttonStyle("outline")}>
           Download
+          <span className="sr-only">: {item.name}</span>
         </a>
       )}
       {item.status !== "pending" && (
-        <button
-          type="button"
-          disabled={action.pending}
-          className="link text-danger"
-          onClick={() => (confirming ? remove() : setConfirming(true))}
-          onBlur={() => setConfirming(false)}
-        >
-          {confirming ? "Delete for good?" : "Delete"}
-        </button>
+        <Button variant="delete" aria-haspopup="dialog" onClick={() => setConfirming(true)}>
+          Delete
+          <span className="sr-only">: {item.name}</span>
+        </Button>
       )}
-    </li>
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete ${item.name}?`}
+        confirm="Delete"
+        busy="Deleting…"
+        action={action}
+        onConfirm={remove}
+        onClose={() => setConfirming(false)}
+      >
+        This cannot be undone.
+      </ConfirmDialog>
+    </Row>
   );
 }

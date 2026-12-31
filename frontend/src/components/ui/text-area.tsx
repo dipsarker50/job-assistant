@@ -1,25 +1,15 @@
-import { type ComponentProps, useId } from "react";
+"use client";
 
-type Props = ComponentProps<"textarea"> & { label: string; hint?: string };
+import type { ComponentProps } from "react";
+import { FieldFrame, useFieldFrame } from "@/components/ui/field-frame";
 
-export function TextArea({ label, hint, className = "", ...props }: Props) {
-  const id = useId();
+type Props = ComponentProps<"textarea"> & { label: string; hint?: string; hideLabel?: boolean };
+
+export function TextArea({ label, hint, hideLabel, className = "", ...props }: Props) {
+  const { frame, control } = useFieldFrame(hint);
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <textarea
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`control p-3 ${className}`}
-        {...props}
-      />
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-    </div>
+    <FieldFrame label={label} hideLabel={hideLabel} {...frame}>
+      <textarea {...control} className={`control resize-y py-3 leading-normal ${className}`} {...props} />
+    </FieldFrame>
   );
 }

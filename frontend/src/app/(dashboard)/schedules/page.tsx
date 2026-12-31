@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PageMotion } from "@/components/layout/page-motion";
 import { ScheduleList } from "@/components/schedules/schedule-list";
 import { fetchFromBackend } from "@/lib/server-api";
@@ -12,16 +11,7 @@ export default async function SchedulesPage() {
   ]);
   return (
     <PageMotion>
-      <div className="max-w-4xl">
-        <h1 className="title">Daily searches</h1>
-        <p className="mt-2 text-muted">
-          Each one looks for new jobs every day and scores them against your CV. Times are in {settings.timezone}.{" "}
-          <Link href="/settings" className="link">
-            Change timezone
-          </Link>
-        </p>
-        <ScheduleList schedules={schedules} cvs={cvs} timezone={settings.timezone} />
-      </div>
+      <ScheduleList schedules={schedules} cvs={cvs} timezone={settings.timezone} />
     </PageMotion>
   );
 }

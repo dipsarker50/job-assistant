@@ -1,25 +1,19 @@
-import { type ComponentProps, useId } from "react";
+"use client";
+
+import type { ComponentProps } from "react";
+import { FieldFrame, useFieldFrame } from "@/components/ui/field-frame";
 
 type Props = ComponentProps<"input"> & { label: string; hint?: string };
 
-export function Field({ label, hint, ...props }: Props) {
-  const id = useId();
+export function Field({ label, hint, className = "", ...props }: Props) {
+  const { frame, control } = useFieldFrame(hint);
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+    <FieldFrame label={label} {...frame}>
       <input
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="control file:mr-3 file:h-full file:font-medium"
+        {...control}
+        className={`control file:mr-3 file:h-12 file:cursor-pointer file:font-[660] file:text-accent ${className}`}
         {...props}
       />
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-    </div>
+    </FieldFrame>
   );
 }

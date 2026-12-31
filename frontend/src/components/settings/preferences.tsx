@@ -1,14 +1,19 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { ThemeField } from "@/components/settings/theme-field";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { Select } from "@/components/ui/select";
 import { sendToBackend } from "@/lib/api";
+import type { Theme } from "@/lib/theme";
 import { useAction } from "@/lib/use-action";
 import type { Settings } from "@/types";
 
-export function Preferences({ settings }: { settings: Settings }) {
+type Props = { settings: Settings; timezones: string[]; theme: Theme };
+
+export function Preferences({ settings, timezones, theme }: Props) {
   const action = useAction();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -16,38 +21,37 @@ export function Preferences({ settings }: { settings: Settings }) {
     const form = new FormData(event.currentTarget);
     void action.run(async () => {
       await sendToBackend("PUT", "/settings", {
-        timezone: String(form.get("timezone")).trim(),
+        timezone: String(form.get("timezone")),
         qualifyThreshold: Number(form.get("qualifyThreshold")),
       });
-      return "Preferences saved.";
     });
   }
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Field
-        label="Timezone"
-        name="timezone"
-        defaultValue={settings.timezone}
-        hint="For example Asia/Dhaka or Europe/London"
-        required
-      />
-      <Field
-        label="Lowest score for a good match"
-        name="qualifyThreshold"
-        type="number"
-        min={0}
-        max={100}
-        defaultValue={settings.qualifyThreshold}
-        hint="Jobs are scored from 0 to 100"
-        required
-      />
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={action.pending}>
-          Save preferences
-        </Button>
-        <Notice error={action.error} success={action.success} />
+      <div className="grid gap-4 wide:grid-cols-2">
+        <Select label="Timezone" name="timezone" defaultValue={settings.timezone}>
+          {timezones.map((name) => (
+            <option key={name} value={name}>
+              {name.replaceAll("_", " ")}
+            </option>
+          ))}
+        </Select>
+        <Field
+          label="Lowest score for a good match"
+          name="qualifyThreshold"
+          type="number"
+          min={0}
+          max={100}
+          defaultValue={settings.qualifyThreshold}
+          required
+        />
+        <ThemeField initial={theme} />
       </div>
+      <Notice error={action.error} />
+      <Button type="submit" className="justify-self-start max-wide:w-full" action={action} busy="Saving…" done="Saved">
+        Save
+      </Button>
     </form>
   );
 }

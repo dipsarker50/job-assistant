@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { authClient, unwrap } from "@/lib/auth-client";
@@ -9,7 +10,8 @@ import { useAction } from "@/lib/use-action";
 
 export function DeleteAccount() {
   const action = useAction();
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,33 +22,33 @@ export function DeleteAccount() {
     });
   }
 
-  if (!confirming) {
-    return (
-      <Button variant="danger" onClick={() => setConfirming(true)}>
-        Delete my account
-      </Button>
-    );
-  }
-
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <p className="text-sm">This cannot be undone.</p>
-      <Field
-        label="Enter your password to confirm"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-      />
-      <Notice error={action.error} />
-      <div className="flex gap-2">
-        <Button type="submit" variant="danger" disabled={action.pending}>
-          Delete permanently
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    <div className="grid justify-items-start gap-2">
+      <p>This deletes your jobs, CVs, documents, keys and settings. It cannot be undone.</p>
+      <Button variant="delete" className="-mb-2 -ml-3" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Delete account
+      </Button>
+      <Dialog open={open} title="Delete your account?" onClose={close}>
+        <form onSubmit={submit} className="grid gap-4">
+          <p>Everything is deleted for good.</p>
+          <Field
+            label="Enter your password to confirm"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+          <Notice error={action.error} />
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" variant="danger" action={action} busy="Deleting…">
+              Delete account
+            </Button>
+            <Button type="button" variant="outline" onClick={close}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
   );
 }

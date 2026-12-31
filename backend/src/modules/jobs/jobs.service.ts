@@ -25,8 +25,17 @@ const listFields = {
   scoring: true,
   score: true,
   evaluation: true,
+  employmentType: true,
+  applyUrl: true,
   createdAt: true,
-} as const;
+  cv: { select: { name: true } },
+  documents: {
+    where: { kind: "cv", status: { not: "failed" } },
+    select: { id: true, status: true, approvedAt: true },
+    orderBy: { createdAt: "desc" },
+    take: 1,
+  },
+} as const satisfies Prisma.JobSelect;
 
 const PASTE_INSTRUCTIONS = `Read a job advertisement and list its details.
 
@@ -88,17 +97,19 @@ export class JobsService {
       ...(search ? { OR: [{ title: matches }, { company: matches }, { location: matches }] } : {}),
     };
     return this.database.run(userId, async (tx) => ({
-      items: await tx.job.findMany({
-        where,
-        select: listFields,
-        orderBy: [
-          ...(sort === "score" ? [{ score: { sort: "desc", nulls: "last" } } as const] : []),
-          { createdAt: "desc" },
-          { id: "asc" },
-        ],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-      }),
+      items: (
+        await tx.job.findMany({
+          where,
+          select: listFields,
+          orderBy: [
+            ...(sort === "score" ? [{ score: { sort: "desc", nulls: "last" } } as const] : []),
+            { createdAt: "desc" },
+            { id: "asc" },
+          ],
+          skip: (page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+        })
+      ).map(({ documents, ...job }) => ({ ...job, cvDocument: documents[0] ?? null })),
       total: await tx.job.count({ where }),
       pageSize: PAGE_SIZE,
       qualifyThreshold,

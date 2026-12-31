@@ -2,14 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
+import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
 import { sendToBackend } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import type { Cv } from "@/types";
 
 const modes = [
-  { id: "manual", name: "I choose", hint: "Everything ticked below is changed for a job." },
-  { id: "auto", name: "AI chooses", hint: "For each job, AI picks from the ticked parts and says why." },
+  { id: "manual", name: "I choose the parts" },
+  { id: "auto", name: "AI chooses from the ticked parts" },
 ] as const;
 
 export function BlockChooser({ cv }: { cv: Cv }) {
@@ -29,56 +31,55 @@ export function BlockChooser({ cv }: { cv: Cv }) {
     });
 
   return (
-    <div className="grid gap-6">
-      <fieldset className="grid gap-2" disabled={action.pending}>
-        <legend className="mb-3 heading">Who picks the parts to change?</legend>
+    <div className="grid gap-4">
+      <fieldset disabled={action.pending}>
+        <legend className="sr-only">Who picks the parts to change?</legend>
         {modes.map((mode) => (
-          <label key={mode.id} className="flex gap-3">
-            <input type="radio" name="mode" className="mt-1" checked={cv.tailorMode === mode.id} onChange={() => saveMode(mode.id)} />
-            <span>
-              {mode.name}
-              <span className="block text-sm text-muted">{mode.hint}</span>
-            </span>
-          </label>
+          <Choice
+            key={mode.id}
+            type="radio"
+            name="mode"
+            checked={cv.tailorMode === mode.id}
+            onChange={() => saveMode(mode.id)}
+          >
+            {mode.name}
+          </Choice>
         ))}
       </fieldset>
-
-      <fieldset className="grid gap-3" disabled={action.pending}>
-        <legend className="mb-3 heading">Parts that may change</legend>
+      <fieldset disabled={action.pending}>
+        <legend className="mb-1 text-name font-[690]">AI may reword</legend>
         {cv.blocks.length === 0 && (
-          <p className="text-sm text-muted">
-            None were found. Select text in the LaTeX tab and press “Let AI change selected text”.
+          <p className="text-muted">
+            No parts were found. Select text in the LaTeX tab and press “Let AI change selected text”.
           </p>
         )}
         {cv.blocks.map((block) => (
-          <div key={block.id} className="flex gap-3 panel p-3">
-            <label className="flex min-w-0 flex-1 gap-3">
-              <input
+          <div key={block.id} className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <Choice
                 type="checkbox"
-                className="mt-1"
                 checked={block.editable}
                 onChange={() =>
                   saveBlocks(block.editable ? editable.filter((id) => id !== block.id) : [...editable, block.id])
                 }
-              />
-              <span className="min-w-0">
+              >
                 {block.label}
-                <span className="mt-1 line-clamp-3 block font-mono text-xs break-words text-muted">{block.text}</span>
-              </span>
-            </label>
+              </Choice>
+              <p className="-mt-1.5 mb-2 line-clamp-2 pl-8.5 text-small break-words text-muted">{block.text}</p>
+            </div>
             {block.origin === "custom" && (
-              <button type="button" className="self-start text-sm link text-danger" onClick={() => saveBlocks(editable, [block.id])}>
-                Remove
-              </button>
+              <Button type="button" variant="delete" onClick={() => saveBlocks(editable, [block.id])}>
+                Remove<span className="sr-only">: {block.label}</span>
+              </Button>
             )}
           </div>
         ))}
       </fieldset>
       <Notice error={action.error} />
-      <p className="text-sm text-muted">
-        Always locked: your name, contact details, job titles, employers and dates
-        {cv.lockedSections.length > 0 && `, and these sections: ${cv.lockedSections.join(", ")}`}.
-      </p>
+      <Message tone="info">
+        <strong className="font-[690]">Always locked:</strong> name, contact details, job titles, employers and dates.
+        {cv.lockedSections.length > 0 && ` Also these sections: ${cv.lockedSections.join(", ")}.`}
+      </Message>
     </div>
   );
 }

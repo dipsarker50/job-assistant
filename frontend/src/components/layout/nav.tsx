@@ -14,7 +14,7 @@ const pages = [
   { href: "/settings", icon: "settings", name: "Settings" },
 ] as const;
 
-/** A column beside the page. On phones, a bar at the bottom of the screen. */
+/** In the top bar. On phones, a bar at the bottom of the screen. */
 export function Nav({ newJobs }: { newJobs: number }) {
   const path = usePathname();
   /** Shows the choice at once, before the server has answered. */
@@ -24,7 +24,7 @@ export function Nav({ newJobs }: { newJobs: number }) {
   return (
     <nav
       aria-label="Main"
-      className="grid gap-1 max-lg:[view-transition-name:site-nav] lg:relative max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:grid-cols-5 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:p-1.5 max-lg:pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      className="flex max-wide:fixed max-wide:inset-x-3 max-wide:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-wide:z-20 max-wide:rounded-[2rem] max-wide:bg-menu max-wide:p-1.5 max-wide:text-white max-wide:[--thumb-text:var(--color-on-menu)] max-wide:[--thumb:#fff] max-wide:[view-transition-name:site-nav] wide:relative wide:gap-0.5"
     >
       <Thumb active={active ?? ""} />
       {pages.map((page) => (
@@ -33,15 +33,17 @@ export function Nav({ newJobs }: { newJobs: number }) {
           href={page.href}
           aria-current={page.href === active ? "page" : undefined}
           onNavigate={() => setChosen({ href: page.href, from: path })}
-          className="choice gap-3 max-lg:min-h-12 max-lg:flex-col max-lg:justify-center max-lg:gap-0 max-lg:px-0 max-lg:text-[0.8125rem] max-lg:leading-5"
+          className="choice max-wide:min-h-14 max-wide:flex-1 max-wide:flex-col max-wide:justify-center max-wide:gap-0.5 max-wide:px-0 max-wide:text-tiny wide:px-1.5 min-[54rem]:px-2.5 min-[63rem]:px-5"
         >
-          <Icon name={page.icon} />
+          <span className="wide:hidden">
+            <Icon name={page.icon} />
+          </span>
           <span>
             {page.name}
-            {"more" in page && <span className="max-lg:sr-only">{page.more}</span>}
+            {"more" in page && <span className="max-wide:sr-only">{page.more}</span>}
           </span>
           {page.href === "/jobs" && newJobs > 0 && (
-            <span className="rounded bg-mark px-1.5 text-[0.8125rem] leading-5 font-semibold text-on-mark tabular-nums max-lg:absolute max-lg:top-0 max-lg:left-1/2 max-lg:ml-2.5 lg:ml-auto">
+            <span className="grid h-5.5 min-w-5.5 place-items-center rounded-pill bg-pop px-1.5 text-small leading-none font-bold text-on-pop max-wide:absolute max-wide:top-0.5 max-wide:left-[calc(50%+0.5rem)] max-wide:h-4.75 max-wide:min-w-4.75 max-wide:px-1 max-wide:text-tiny wide:ml-2">
               {newJobs > 99 ? "99+" : newJobs}
               <span className="sr-only"> new</span>
             </span>

@@ -1,18 +1,19 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
 import { getFromBackend, sendToBackend } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import type { Block, Cv, CvSummary, Job } from "@/types";
 
-type Props = { job: Job; cvs: CvSummary[]; onStarted: () => void };
+type Props = { job: Job; cvs: CvSummary[]; onStarted: () => void; onCancel: () => void };
 
 /** The choices start as saved in the CV, and can be changed for this job only. */
-export function CvForm({ job, cvs, onStarted }: Props) {
+export function CvForm({ job, cvs, onStarted, onCancel }: Props) {
   const action = useAction();
   const [cvId, setCvId] = useState(
     (cvs.find((cv) => cv.id === job.cv?.id) ?? cvs.find((cv) => cv.isDefault) ?? cvs[0]!).id,
@@ -51,7 +52,7 @@ export function CvForm({ job, cvs, onStarted }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 border-t border-line pt-4 text-sm">
+    <form onSubmit={submit} className="grid gap-4">
       {cvs.length > 1 && (
         <Select
           label="CV"
@@ -69,45 +70,42 @@ export function CvForm({ job, cvs, onStarted }: Props) {
           ))}
         </Select>
       )}
-      <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
-        <legend className="mb-2 font-medium">Who picks the parts to change?</legend>
-        <label className="flex gap-2">
-          <input type="radio"  checked={mode === "manual"} onChange={() => setMode("manual")} />
-          I choose
-        </label>
-        <label className="flex gap-2">
-          <input type="radio"  checked={mode === "auto"} onChange={() => setMode("auto")} />
+      <fieldset>
+        <legend className="sr-only">Who picks the parts to change?</legend>
+        <Choice type="radio" checked={mode === "manual"} onChange={() => setMode("manual")}>
+          I choose the parts
+        </Choice>
+        <Choice type="radio" checked={mode === "auto"} onChange={() => setMode("auto")}>
           AI chooses from the ticked parts
-        </label>
+        </Choice>
       </fieldset>
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-medium">Parts that may change for this job</legend>
+      <fieldset>
+        <legend className="mb-1 text-name font-[690]">AI may reword</legend>
         {!blocks && !loadError && <p className="text-muted">Loading…</p>}
         {blocks?.length === 0 && (
           <p className="text-muted">
             None were found.{" "}
-            <Link href={`/cvs/${cvId}`} className="link">
+            <Link href={`/cvs/${cvId}?tab=changes`} className="link">
               Choose them in your CV
             </Link>
           </p>
         )}
         {blocks?.map((block) => (
-          <label key={block.id} className="flex gap-2">
-            <input
-              type="checkbox"
-              
-              checked={block.editable}
-              onChange={() => toggle(block.id)}
-            />
-            <span className="min-w-0 break-words">{block.label}</span>
-          </label>
+          <Choice key={block.id} type="checkbox" checked={block.editable} onChange={() => toggle(block.id)}>
+            {block.label}
+          </Choice>
         ))}
       </fieldset>
       <p className="text-muted">Your confirmed facts, these parts and the job post are sent to your AI provider.</p>
-      <Button type="submit" className="justify-self-start" disabled={action.pending || chosen.length === 0}>
-        {action.pending ? "Starting…" : "Start writing"}
-      </Button>
       <Notice error={loadError ?? action.error} />
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" action={action} busy="Starting…" disabled={chosen.length === 0}>
+          Create CV
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }

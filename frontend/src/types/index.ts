@@ -79,15 +79,21 @@ export type JobSummary = {
   scoring: "pending" | "done" | "failed";
   score: number | null;
   evaluation: Evaluation | null;
+  employmentType: string | null;
+  applyUrl: string | null;
   createdAt: string;
+  /** The CV it was scored against. */
+  cv: { name: string } | null;
 };
+
+/** The newest CV that AI wrote for a job. */
+export type CvState = Pick<DocumentSummary, "id" | "status" | "approvedAt">;
+export type ListedJob = JobSummary & { cvDocument: CvState | null };
 
 export type Job = JobSummary & {
   description: string;
   skills: string[];
   seniority: string | null;
-  employmentType: string | null;
-  applyUrl: string | null;
   jobUrl: string | null;
   scoringError: string | null;
   appliedAt: string | null;
@@ -97,7 +103,7 @@ export type Job = JobSummary & {
 };
 
 export type JobList = {
-  items: JobSummary[];
+  items: ListedJob[];
   total: number;
   pageSize: number;
   qualifyThreshold: number;

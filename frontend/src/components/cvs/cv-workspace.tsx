@@ -1,72 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { BlockChooser } from "@/components/cvs/block-chooser";
 import { CvActions } from "@/components/cvs/cv-actions";
 import { ProfileEditor } from "@/components/cvs/profile-editor";
 import { SourceEditor } from "@/components/cvs/source-editor";
 import { VersionList } from "@/components/cvs/version-list";
-import { Thumb } from "@/components/ui/thumb";
+import { BackLink } from "@/components/ui/back-link";
+import { Message } from "@/components/ui/message";
 import { PdfPreview } from "@/components/ui/pdf-preview";
+import { Tabs } from "@/components/ui/tabs";
 import type { Cv } from "@/types";
 
 const tabs = { edit: "LaTeX", changes: "What can change", facts: "Facts", versions: "Versions" };
 type Tab = keyof typeof tabs;
 
-export function CvWorkspace({ cv }: { cv: Cv }) {
-  const [tab, setTab] = useState<Tab>("edit");
+type Props = { cv: Cv; firstTab?: string; timezone: string };
+
+export function CvWorkspace({ cv, firstTab, timezone }: Props) {
+  const [tab, setTab] = useState<Tab>(firstTab && firstTab in tabs ? (firstTab as Tab) : "edit");
   const latest = cv.versions[0]!;
   const lastWorking = cv.versions.find((version) => !version.error);
-  const pdf = `/api/cvs/${cv.id}/versions/${lastWorking?.id}/pdf`;
   /** Rebuilds a panel with fresh data after a new version is saved. */
   const key = latest.id;
+  const panel = (id: Tab, children: ReactNode) => (
+    // Kept on the page while hidden, so unsaved edits survive changing tabs.
+    <section role="tabpanel" aria-label={tabs[id]} hidden={tab !== id} className="panel settle px-5 py-6 wide:px-8">
+      {children}
+    </section>
+  );
 
   return (
     <>
+      <BackLink href="/cvs">All CVs</BackLink>
       <CvActions cv={cv} />
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <Tabs label="Parts of this CV" tabs={tabs} current={tab} onChange={setTab} />
+      <div className="mt-5 grid items-start gap-5 wide:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <div role="tablist" className="relative mb-5 flex flex-wrap gap-1">
-            <Thumb active={tab} />
-            {(Object.keys(tabs) as Tab[]).map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => setTab(id)}
-                className="choice max-sm:px-2"
-              >
-                {tabs[id]}
-              </button>
-            ))}
-          </div>
-          {/* Kept on the page while hidden, so unsaved edits survive changing tabs. */}
-          <div hidden={tab !== "edit"} className="settle">
-            <SourceEditor key={key} cv={cv} />
-          </div>
-          <div hidden={tab !== "changes"} className="settle">
-            <BlockChooser key={key} cv={cv} />
-          </div>
-          <div hidden={tab !== "facts"} className="settle">
-            <ProfileEditor key={key} cv={cv} />
-          </div>
-          <div hidden={tab !== "versions"} className="settle">
-            <VersionList cv={cv} />
-          </div>
+          {panel("edit", <SourceEditor key={key} cv={cv} />)}
+          {panel("changes", <BlockChooser key={key} cv={cv} />)}
+          {panel("facts", <ProfileEditor key={key} cv={cv} />)}
+          {panel("versions", <VersionList cv={cv} timezone={timezone} />)}
         </div>
-        <div className="min-w-0">
+        <div className="grid min-w-0 gap-4">
           {latest.error && (
-            <p role="alert" className="mb-4 rounded-control border border-danger bg-surface p-3 text-danger">
-              Version {latest.number} does not compile
-              {latest.errorLine ? ` (line ${latest.errorLine})` : ""}: {latest.error}
-              {lastWorking && `. Showing version ${lastWorking.number}.`}
-            </p>
+            <Message tone="bad" role="alert">
+              <strong className="font-[690]">
+                Version {latest.number} does not compile{latest.errorLine ? ` (line ${latest.errorLine})` : ""}.
+              </strong>{" "}
+              {latest.error}
+              {lastWorking && ` You see version ${lastWorking.number} here.`}
+            </Message>
           )}
           {lastWorking ? (
-            <PdfPreview title="CV preview" src={pdf} />
+            <div>
+              <PdfPreview title="CV preview" src={`/api/cvs/${cv.id}/versions/${lastWorking.id}/pdf`} />
+            </div>
           ) : (
-            <p className="text-muted">The PDF appears here once the CV compiles.</p>
+            <p className="mx-1 text-muted">The PDF appears here when the CV compiles.</p>
           )}
         </div>
       </div>

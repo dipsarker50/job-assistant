@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
 import { getFromBackend, sendToBackend } from "@/lib/api";
@@ -34,7 +35,20 @@ export function AiModel({ credentials, settings, backup = false }: Props) {
   const provider = chosen && available.includes(chosen) ? chosen : suggested;
   const savedModel = saved.provider === provider ? saved.model : null;
 
-  if (!provider) return <p className="text-sm text-muted">Save an AI key above first.</p>;
+  const [turningOn, setTurningOn] = useState(false);
+
+  if (!provider) return <p>Add an AI key above first.</p>;
+  if (backup && !saved.provider && !turningOn) {
+    return (
+      <div className="grid justify-items-start gap-4">
+        <p>It is used when the main AI fails or reaches its limit. It is off now.</p>
+        <Notice success={action.success} />
+        <Button variant="dark" onClick={() => setTurningOn(true)}>
+          Turn on backup
+        </Button>
+      </div>
+    );
+  }
 
   function loadModels() {
     void action.run(async () => {
@@ -58,6 +72,7 @@ export function AiModel({ credentials, settings, backup = false }: Props) {
   function turnOff() {
     void action.run(async () => {
       await sendToBackend("PUT", "/settings", { backupProvider: null, backupModel: null });
+      setTurningOn(false);
       router.refresh();
       return "Backup AI is off.";
     });
@@ -66,52 +81,71 @@ export function AiModel({ credentials, settings, backup = false }: Props) {
   const options = models.length > 0 ? models : savedModel ? [savedModel] : [];
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Select
-        label={backup ? "Backup provider" : "Provider"}
-        value={provider}
-        onChange={(event) => {
-          setChosen(event.target.value as AiProvider);
-          setModels([]);
-        }}
-      >
-        {available.map((id) => (
-          <option key={id} value={id}>
-            {names[id]}
-          </option>
-        ))}
-      </Select>
-      {provider === "tokenharbor" && (
-        <p className="text-sm text-danger">
-          TokenHarbor&apos;s free models are not private. Its staff may read the facts from your CV, and other companies
-          may train their AI on them.
-        </p>
-      )}
-      {options.length > 0 && (
-        <Select key={`${provider}-${models.length}`} label={backup ? "Backup model" : "Model"} name="model" defaultValue={savedModel ?? ""} required>
+      {backup && <p>It is used when the main AI fails or reaches its limit.</p>}
+      <div className="grid gap-4 wide:grid-cols-2">
+        <Select
+          label={backup ? "Backup provider" : "Provider"}
+          value={provider}
+          onChange={(event) => {
+            setChosen(event.target.value as AiProvider);
+            setModels([]);
+          }}
+        >
+          {available.map((id) => (
+            <option key={id} value={id}>
+              {names[id]}
+            </option>
+          ))}
+        </Select>
+        <Select
+          key={`${provider}-${models.length}`}
+          label={backup ? "Backup model" : "Model"}
+          name="model"
+          defaultValue={savedModel ?? ""}
+          disabled={options.length === 0}
+          required
+        >
           <option value="" disabled>
-            Choose a model
+            {options.length > 0 ? "Choose a model" : "List the models first"}
           </option>
           {options.map((model) => (
             <option key={model}>{model}</option>
           ))}
         </Select>
+      </div>
+      {provider === "tokenharbor" && (
+        <Message tone="warn">
+          <strong className="font-[690]">TokenHarbor&apos;s free models are not private.</strong> Its staff may read the
+          facts from your CV, and other companies may train their AI on them.
+        </Message>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <Notice error={action.error} success={action.success} />
+      <div className="flex flex-wrap items-center gap-3 max-wide:*:w-full">
         {options.length > 0 && (
-          <Button type="submit" disabled={action.pending}>
+          <Button type="submit" action={action} busy="Saving…">
             {backup ? "Save backup" : "Save model"}
           </Button>
         )}
-        {backup && saved.provider && (
-          <Button type="button" variant="secondary" disabled={action.pending} onClick={turnOff}>
-            Turn off backup
-          </Button>
-        )}
-        <Button type="button" variant="secondary" disabled={action.pending} onClick={loadModels}>
-          {action.pending ? "Working…" : backup ? "Check key and list backup models" : "Check key and list models"}
+        <Button
+          type="button"
+          variant={options.length > 0 ? "outline" : "main"}
+          action={action}
+          busy="Checking…"
+          onClick={loadModels}
+        >
+          {backup ? "Check key and list backup models" : "Check key and list models"}
         </Button>
+        {backup &&
+          (saved.provider ? (
+            <Button type="button" variant="delete" action={action} busy="Turning off…" onClick={turnOff}>
+              Turn off backup
+            </Button>
+          ) : (
+            <Button type="button" variant="text" onClick={() => setTurningOn(false)}>
+              Cancel
+            </Button>
+          ))}
       </div>
-      <Notice error={action.error} success={action.success} />
     </form>
   );
 }

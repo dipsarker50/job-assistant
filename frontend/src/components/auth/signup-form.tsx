@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -59,10 +59,10 @@ export function SignupForm() {
         hint="At least 12 characters"
         required
       />
-      <Button type="submit" disabled={action.pending}>
-        {action.pending ? "Creating…" : "Create account"}
+      <Button type="submit" action={action} busy="Creating…">
+        Create account
       </Button>
-      <p className="text-sm">
+      <p>
         Already have an account?{" "}
         <Link href="/login" className="link">
           Log in

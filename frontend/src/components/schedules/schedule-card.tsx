@@ -2,11 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { describeSearch } from "@/components/jobs/search-progress";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
+import { Switch } from "@/components/ui/switch";
+import { showToast } from "@/components/ui/toast";
 import { sendToBackend } from "@/lib/api";
-import { sourceNames } from "@/lib/jobs";
+import { describeSearch, sourceNames } from "@/lib/jobs";
+import { capitalize, formatMoment, formatRelativeDay } from "@/lib/time";
 import { useAction } from "@/lib/use-action";
 import type { Schedule } from "@/types";
 
@@ -18,70 +22,107 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [last] = schedule.searches;
   const path = `/schedules/${schedule.id}`;
-  const formatTime = (moment: string) =>
-    new Date(moment).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: timezone });
-  const send = (method: "PUT" | "POST" | "DELETE", to: string, body?: object) =>
+  const quiet = schedule.enabled ? "" : "text-muted";
+
+  const send = (method: "PUT" | "POST", to: string, body?: object) =>
     action.run(async () => {
       await sendToBackend(method, to, body);
       router.refresh();
     });
+  const remove = () =>
+    action.run(async () => {
+      await sendToBackend("DELETE", path);
+      setConfirming(false);
+      showToast("Daily search deleted.", () => void restore(schedule).then(() => router.refresh()));
+      router.refresh();
+    });
 
   return (
-    <article className="panel grid gap-x-6 gap-y-4 p-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:p-6">
-      <p aria-hidden="true" className={`text-4xl leading-none font-bold ${schedule.enabled ? "" : "text-muted"}`}>
-        {schedule.time}
-      </p>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-56">
-          <h2 className="heading break-words">{schedule.keyword}</h2>
-          <p className="text-muted">
-            {sourceNames[schedule.source]}, every day at {schedule.time}, up to {schedule.maxJobs} jobs
-          </p>
-        </div>
-        <label className="flex min-h-8 cursor-pointer items-center gap-2 font-medium">
-          <input
-            type="checkbox"
-            className="switch"
-            
-            checked={schedule.enabled}
-            disabled={action.pending}
-            onChange={(event) => send("PUT", `${path}/enabled`, { enabled: event.target.checked })}
-          />
-          On
-        </label>
-      </div>
-      <div aria-live="polite" className="sm:col-start-2">
-        <p>{schedule.enabled ? `Next: ${formatTime(schedule.nextRunAt)}` : "Switched off"}</p>
-        {last && (
-          <p className={last.status === "failed" ? "text-danger" : "text-muted"}>
-            Last, {formatTime(last.createdAt)}: {describeSearch(last)}
-          </p>
-        )}
-        {schedule.error && <p className="text-danger">The last run could not start: {schedule.error}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2 sm:col-start-2">
-        <Button
-          variant="secondary"
-          disabled={action.pending || last?.status === "running"}
-          onClick={() => send("POST", `${path}/run`)}
-        >
-          Run now
-        </Button>
-        {onEdit && (
-          <Button variant="secondary" onClick={onEdit}>
-            Edit
-          </Button>
-        )}
-        <Button
-          variant="danger"
+    <article className="panel grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 px-5 pt-6 pb-3 wide:grid-cols-[6.5rem_minmax(0,1fr)_auto] wide:px-8">
+      <p className={`font-display text-title pt-1.5 wide:pt-2 ${quiet}`}>{schedule.time}</p>
+      <div className="wide:order-last">
+        <Switch
+          label={`${schedule.keyword} at ${schedule.time}`}
+          checked={schedule.enabled}
           disabled={action.pending}
-          onClick={() => (confirming ? send("DELETE", path) : setConfirming(true))}
-          onBlur={() => setConfirming(false)}
-        >
-          {confirming ? "Delete for good?" : "Delete"}
-        </Button>
+          onChange={(enabled) => send("PUT", `${path}/enabled`, { enabled })}
+        />
       </div>
-      <Notice error={action.error} />
+      <div className="min-w-0 max-wide:col-span-full max-wide:mt-1">
+        <h2 className={`heading break-words ${quiet}`}>{schedule.keyword}</h2>
+        <p className="mt-1 text-muted">
+          {sourceNames[schedule.source]}, up to {schedule.maxJobs} jobs.{" "}
+          {schedule.email ? "Emails you about new jobs." : "No email."}
+        </p>
+      </div>
+      <div className="order-last col-span-full min-w-0 wide:col-start-2">
+        <p aria-live="polite" className="mt-3 wide:mt-5 flex flex-wrap gap-x-6 gap-y-1">
+          <span>
+            <strong className="font-[690]">Next:</strong>{" "}
+            {schedule.enabled ? capitalize(formatMoment(schedule.nextRunAt, timezone)) : "Off"}
+          </span>
+          {last && (
+            <span className={`min-w-0 break-words ${last.status === "failed" ? "text-bad" : "text-muted"}`}>
+              {capitalize(formatRelativeDay(last.createdAt, timezone))}: {describeSearch(last)}
+            </span>
+          )}
+        </p>
+        <div className="mt-4 grid gap-3 empty:hidden">
+          {schedule.error && (
+            <Message tone="bad">
+              <strong className="font-[690]">The last search did not start.</strong> {schedule.error}
+            </Message>
+          )}
+          {!confirming && <Notice error={action.error} />}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-x-3 border-t-[1.5px] border-line pt-2">
+          <Button
+            variant="text"
+            className="-ml-3"
+            action={action}
+            busy="Starting…"
+            disabled={last?.status === "running"}
+            onClick={() => send("POST", `${path}/run`)}
+          >
+            Run now
+          </Button>
+          {onEdit && (
+            <Button variant="text" aria-haspopup="dialog" onClick={onEdit}>
+              Edit
+            </Button>
+          )}
+          <Button variant="delete" aria-haspopup="dialog" onClick={() => setConfirming(true)}>
+            Delete
+          </Button>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title="Delete this daily search?"
+        confirm="Delete"
+        busy="Deleting…"
+        action={action}
+        onConfirm={remove}
+        onClose={() => setConfirming(false)}
+      >
+        {schedule.keyword}, every day at {schedule.time}. The jobs it found stay in your list.
+      </ConfirmDialog>
     </article>
   );
+}
+
+/** The server deletes for good, so Undo adds the same search again. */
+async function restore({ source, keyword, maxJobs, filters, time, email, enabled, cvId }: Schedule) {
+  const { remote, postedWithinDays, location, jobType, jobLevel } = filters;
+  const own = source === "linkedin" ? { location } : { jobType, jobLevel };
+  try {
+    await sendToBackend("POST", "/schedules", {
+      ...{ source, keyword, maxJobs, remote, postedWithinDays, time, email, enabled },
+      ...own,
+      ...(cvId && { cvId }),
+    });
+    showToast("Daily search is back.");
+  } catch (problem) {
+    showToast(`It could not be added again. ${problem instanceof Error ? problem.message : ""}`);
+  }
 }

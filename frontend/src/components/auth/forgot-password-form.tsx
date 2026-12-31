@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -25,10 +25,10 @@ export function ForgotPasswordForm() {
       <h1 className="title">Reset your password</h1>
       <Notice error={action.error} success={action.success} />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
-      <Button type="submit" disabled={action.pending}>
-        {action.pending ? "Sending…" : "Send reset link"}
+      <Button type="submit" action={action} busy="Sending…">
+        Send reset link
       </Button>
-      <Link href="/login" className="text-sm link">
+      <Link href="/login" className="link inline-flex min-h-11 items-center">
         Back to log in
       </Link>
     </form>

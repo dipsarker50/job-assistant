@@ -1,19 +1,19 @@
-import { type ComponentProps, useId } from "react";
+"use client";
 
-type Props = ComponentProps<"select"> & { label: string };
+import type { ComponentProps } from "react";
+import { FieldFrame, useFieldFrame } from "@/components/ui/field-frame";
+import { Icon } from "@/components/ui/icon";
 
-export function Select({ label, ...props }: Props) {
-  const id = useId();
+type Props = ComponentProps<"select"> & { label: string; hideLabel?: boolean };
+
+export function Select({ label, hideLabel, className = "", ...props }: Props) {
+  const { frame, control } = useFieldFrame();
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <select
-        id={id}
-        className="control"
-        {...props}
-      />
-    </div>
+    <FieldFrame label={label} hideLabel={hideLabel} {...frame}>
+      <span className="relative block">
+        <select {...control} className={`control cursor-pointer appearance-none pr-10 text-ellipsis ${className}`} {...props} />
+        <Icon name="down" size={20} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+      </span>
+    </FieldFrame>
   );
 }

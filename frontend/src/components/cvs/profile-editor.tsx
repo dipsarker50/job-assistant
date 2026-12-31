@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
 import { TextArea } from "@/components/ui/text-area";
 import { sendToBackend } from "@/lib/api";
@@ -53,42 +54,48 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
 
   return (
     <form onSubmit={confirm} className="grid gap-5">
-      <p className="text-sm text-muted">
-        AI may only use facts from this list when it writes. Check it carefully, then confirm it. Your CV text is sent
-        to the AI provider you chose in Settings.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant={profile ? "secondary" : "primary"} disabled={action.pending} onClick={extract}>
-          {action.pending ? "Working…" : profile ? "Read my CV again" : "Read facts from my CV"}
-        </Button>
-        {!profile && (
-          <Button type="button" variant="secondary" onClick={() => setProfile(empty)}>
-            Type them myself
-          </Button>
-        )}
-      </div>
+      {confirmed ? (
+        <Message>
+          <strong className="font-[690]">Confirmed.</strong> AI uses only these facts.
+        </Message>
+      ) : (
+        <Message tone={profile ? "warn" : "info"}>
+          {profile && <strong className="font-[690]">Not confirmed yet. </strong>}
+          AI may use only the facts in this list. Check them carefully, then confirm. Your CV text is sent to the AI
+          provider you chose in Settings.
+        </Message>
+      )}
       {profile && (
         <>
           {profile.experience.map((job, index) => (
-            <fieldset key={index} className="grid gap-3 panel p-4">
-              <legend className="px-1 text-sm font-medium">Job {index + 1}</legend>
-              <Field label="Job title" value={job.title} onChange={(e) => changeJob(index, { title: e.target.value })} />
-              <Field label="Employer" value={job.organization} onChange={(e) => changeJob(index, { organization: e.target.value })} />
+            <fieldset key={index} className="grid gap-4 border-b-[1.5px] border-line pb-3">
+              <legend className={profile.experience.length > 1 ? "mb-3 text-name font-[690]" : "sr-only"}>
+                Job {index + 1}
+              </legend>
+              <div className="grid gap-4 wide:grid-cols-2">
+                <Field label="Job title" value={job.title} onChange={(e) => changeJob(index, { title: e.target.value })} />
+                <Field
+                  label="Employer"
+                  value={job.organization}
+                  onChange={(e) => changeJob(index, { organization: e.target.value })}
+                />
+              </div>
               <Field label="Dates" value={job.period} onChange={(e) => changeJob(index, { period: e.target.value })} />
               <Lines label="What you did" value={job.facts} onChange={(facts) => changeJob(index, { facts })} />
-              <button
+              <Button
                 type="button"
-                className="justify-self-start text-sm link text-danger"
+                variant="delete"
+                className="-ml-3 justify-self-start"
                 onClick={() => change({ experience: profile.experience.filter((_, i) => i !== index) })}
               >
                 Remove this job
-              </button>
+              </Button>
             </fieldset>
           ))}
           <Button
             type="button"
-            variant="secondary"
-            className="justify-self-start"
+            variant="text"
+            className="-my-3 -ml-3 justify-self-start"
             onClick={() =>
               change({ experience: [...profile.experience, { title: "", organization: "", period: "", facts: [] }] })
             }
@@ -98,12 +105,24 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
           {lists.map(({ id, label }) => (
             <Lines key={id} label={label} value={profile[id]} onChange={(value) => change({ [id]: value })} />
           ))}
-          <Button type="submit" disabled={action.pending || confirmed}>
-            {confirmed ? "Confirmed" : "These facts are correct"}
-          </Button>
         </>
       )}
       <Notice error={action.error} />
+      <div className="flex flex-wrap gap-3 max-wide:*:w-full">
+        {profile && (
+          <Button type="submit" action={action} busy="Saving…" disabled={confirmed}>
+            These facts are correct
+          </Button>
+        )}
+        <Button type="button" variant={profile ? "outline" : "main"} action={action} busy="Reading…" onClick={extract}>
+          {profile ? "Read my CV again" : "Read facts from my CV"}
+        </Button>
+        {!profile && (
+          <Button type="button" variant="outline" onClick={() => setProfile(empty)}>
+            Type them myself
+          </Button>
+        )}
+      </div>
     </form>
   );
 }
@@ -115,7 +134,6 @@ function Lines({ label, value, onChange }: LinesProps) {
     <TextArea
       label={label}
       hint="One per line"
-      className="text-sm"
       rows={Math.min(Math.max(value.length + 1, 3), 14)}
       value={value.join("\n")}
       onChange={(event) => onChange(event.target.value.split("\n"))}

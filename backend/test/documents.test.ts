@@ -63,6 +63,14 @@ describe("CVs for a job", () => {
     const objective = blocks.find((block) => block.label === "Career Objective")!;
     const cv = await write(alice, jobId, "cv", { mode: "manual", blockIds: [objective.id] });
     expect(cv).toMatchObject({ status: "ready", approvedAt: null });
+    const listed = async () =>
+      (await send<{ items: { id: string; cv: unknown; cvDocument: unknown }[] }>(alice, "GET", "/jobs")).items.find(
+        (job) => job.id === jobId,
+      );
+    expect(await listed()).toMatchObject({
+      cv: { name: "CV" },
+      cvDocument: { id: cv.id, status: "ready", approvedAt: null },
+    });
     expect(cv.draft.parts.map((part) => part.id)).toEqual([objective.id]);
     await send(alice, "GET", `/documents/${cv.id}/file`, undefined, 404);
     await send(alice, "GET", `/documents/${cv.id}/latex`, undefined, 404);
@@ -73,6 +81,7 @@ describe("CVs for a job", () => {
     const file = await alice.request("GET", `/api/documents/${cv.id}/file`);
     expect(file.headers.get("content-disposition")).toContain('inline; filename="CV - Gamma.pdf"');
     expect(await isPdf(file)).toBe(true);
+    expect(await listed()).toMatchObject({ cvDocument: { approvedAt: expect.any(String) } });
 
     // Unticked: back to the original. The CV itself never changed.
     await send(alice, "PUT", `/documents/${cv.id}/cv`, { accept: [] }, 204);

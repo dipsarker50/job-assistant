@@ -1,4 +1,4 @@
-import type { JobStatus, JobSummary } from "@/types";
+import type { JobSearch, JobStatus, JobSummary } from "@/types";
 
 export const sourceNames: Record<JobSummary["source"], string> = {
   linkedin: "LinkedIn",
@@ -17,3 +17,30 @@ export const statusNames: Record<JobStatus, string> = {
 
 export const formatDate = (date: string) =>
   new Date(date).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
+/** For example "8 January", with the year only when it is far away. */
+export function formatDay(date: string) {
+  const day = new Date(date);
+  const isNear = Math.abs(day.getTime() - Date.now()) < 180 * 86_400_000;
+  return day.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: isNear ? undefined : "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Bangla text needs its own language mark for the right letters and line height. */
+export const langOf = (text: string) => (/[\u0980-\u09ff]/.test(text) ? "bn" : undefined);
+
+/** What a search found, for example "25 found, 2 new to you". */
+export function describeSearch({
+  status,
+  error,
+  found,
+  added,
+}: Pick<JobSearch, "status" | "error" | "found" | "added">): string {
+  if (status === "running") return "Searching. This can take a few minutes.";
+  if (status === "failed") return error ?? "Failed";
+  return `${found} found, ${added} new to you`;
+}

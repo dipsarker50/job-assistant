@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { type FormEvent, useState } from "react";
 import { TwoFactorForm } from "@/components/auth/two-factor-form";
 import { Button } from "@/components/ui/button";
@@ -49,14 +49,15 @@ export function LoginForm({ message, error }: { message: string | null; error: s
         autoComplete="current-password"
         required
       />
-      <Button type="submit" disabled={login.pending}>
-        {login.pending ? "Logging in…" : "Log in"}
+      <Button type="submit" action={login} busy="Logging in…">
+        Log in
       </Button>
       {unverifiedEmail && (
         <Button
           type="button"
-          variant="secondary"
-          disabled={resend.pending}
+          variant="outline"
+          action={resend}
+          busy="Sending…"
           onClick={() =>
             resend.run(async () => {
               unwrap(
