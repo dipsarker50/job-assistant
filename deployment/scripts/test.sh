@@ -30,6 +30,7 @@ failed=0
 pnpm exec vitest run test/jobs.test.ts || failed=1
 wait "$cvs" || failed=1
 pnpm exec vitest run test/documents.test.ts || failed=1
+pnpm exec vitest run test/schedules.test.ts || failed=1
 # Optional extra check against the same copy, such as a browser walkthrough.
 if [ -n "${ALSO_RUN:-}" ]; then sh -c "$ALSO_RUN" || failed=1; fi
 exit "$failed"

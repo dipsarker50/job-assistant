@@ -48,12 +48,19 @@ export class SearchesService {
     });
   }
 
-  async create(userId: string, { source, keyword, maxJobs, cvId, ...filters }: CreateSearchDto) {
+  /** `inSameStep` runs in the same transaction, so both happen or neither does. */
+  async create(
+    userId: string,
+    { source, keyword, maxJobs, cvId, ...filters }: CreateSearchDto,
+    scheduleId?: string,
+    inSameStep?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
     if (!(await this.credentials.reveal(userId, "apify"))) {
       throw new UnprocessableEntityException("Add your Apify key in Settings first");
     }
     const cv = await this.cvs.getConfirmed(userId, cvId);
     const search = await this.database.run(userId, async (tx) => {
+      await inSameStep?.(tx);
       await closeCutOff(tx, userId);
       const yesterday = new Date(Date.now() - 86_400_000);
       if ((await tx.jobSearch.count({ where: { userId, createdAt: { gt: yesterday } } })) >= DAILY_LIMIT) {
@@ -61,7 +68,7 @@ export class SearchesService {
       }
       // The database allows one running search per user, even if two requests race.
       const [created] = await tx.jobSearch.createManyAndReturn({
-        data: [{ userId, source, keyword, maxJobs, cvId: cv.id, filters }],
+        data: [{ userId, source, keyword, maxJobs, cvId: cv.id, filters, scheduleId }],
         select: visibleFields,
         skipDuplicates: true,
       });

@@ -25,6 +25,11 @@ export class JobsController {
     return this.jobs.list(userId, query);
   }
 
+  @Get("count")
+  count(@CurrentUserId() userId: string) {
+    return this.jobs.count(userId);
+  }
+
   @Post("paste")
   paste(@CurrentUserId() userId: string, @Body(new ZodPipe(pasteJobSchema)) body: PasteJobDto) {
     return this.jobs.paste(userId, body);

@@ -3,7 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { ENV, type Env } from "../config/env.js";
 import { PrismaClient } from "../generated/prisma/client.js";
 
-/** Login tables only. Used by the auth module and nothing else. */
+/** Login tables only. Used by the auth module, and to look up where to send alerts. */
 @Injectable()
 export class AuthDatabase implements OnModuleDestroy {
   readonly prisma: PrismaClient;

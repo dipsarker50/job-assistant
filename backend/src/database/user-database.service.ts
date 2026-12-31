@@ -27,6 +27,14 @@ export class UserDatabase implements OnModuleDestroy {
     });
   }
 
+  /**
+   * The only question asked across all users. A database function answers it with
+   * ids alone. Everything after that goes through run().
+   */
+  findDueSchedules(): Promise<{ id: string; userId: string }[]> {
+    return this.prisma.$queryRaw`SELECT "id", "user_id" AS "userId" FROM due_schedules()`;
+  }
+
   async ping(): Promise<void> {
     await this.prisma.$queryRaw`SELECT 1`;
   }

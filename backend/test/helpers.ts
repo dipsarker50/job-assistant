@@ -64,6 +64,17 @@ export async function linkFromEmail(to: string, subject: string): Promise<string
   throw new Error(`No email "${subject}" for ${to}`);
 }
 
+/** The texts of all emails with these words in the subject. */
+export async function emailsTo(to: string, subject: string): Promise<string[]> {
+  const query = encodeURIComponent(`to:"${to}" subject:"${subject}"`);
+  const { messages } = (await (await fetch(`${MAIL}/api/v1/search?query=${query}`)).json()) as {
+    messages: { ID: string }[];
+  };
+  return Promise.all(
+    messages.map(async ({ ID }) => ((await (await fetch(`${MAIL}/api/v1/message/${ID}`)).json()) as { Text: string }).Text),
+  );
+}
+
 export async function signUp(email: string): Promise<Visitor> {
   // Tests sign up more often than one address normally may.
   sql("portal_owner", 'DELETE FROM "rateLimit"');

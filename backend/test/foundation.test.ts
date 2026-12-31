@@ -209,3 +209,14 @@ function totp(base32: string): string {
   const offset = hash.at(-1)! & 15;
   return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
+
+describe("a new user's first page", () => {
+  it("can ask for the settings several times at once", async () => {
+    for (const name of ["first", "second", "third"]) {
+      const visitor = await signUp(`${name}.visit@example.com`);
+      const paths = ["/api/settings", "/api/jobs/count", "/api/jobs/count", "/api/settings"];
+      const replies = await Promise.all(paths.map((path) => visitor.request("GET", path)));
+      expect(replies.map((reply) => reply.status)).toEqual([200, 200, 200, 200]);
+    }
+  });
+});

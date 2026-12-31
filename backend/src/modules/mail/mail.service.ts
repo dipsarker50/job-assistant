@@ -23,9 +23,18 @@ export class MailService {
    * that have an account, which reveals who is registered.
    */
   send(to: string, subject: string, text: string): void {
-    this.transport.sendMail({ from: this.from, to, subject, text }).catch((error: unknown) => {
+    void this.deliver(to, subject, text);
+  }
+
+  /** Waits until the email is sent. Returns false when that failed. */
+  async deliver(to: string, subject: string, text: string): Promise<boolean> {
+    try {
+      await this.transport.sendMail({ from: this.from, to, subject, text });
+      return true;
+    } catch (error) {
       const reason = error instanceof Error ? error.message : "unknown error";
       this.logger.error(`Could not send "${subject}": ${reason}`);
-    });
+      return false;
+    }
   }
 }

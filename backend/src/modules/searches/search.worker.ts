@@ -9,6 +9,7 @@ import { UserDatabase } from "../../database/user-database.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { type Messages, QueueService } from "../../queue/queue.service.js";
 import { JobsService } from "../jobs/jobs.service.js";
+import { AlertsService } from "../schedules/alerts.service.js";
 import { ApifyService } from "./apify.service.js";
 import type { SearchFilters } from "./dto/search.dto.js";
 import { bdjobs } from "./sources/bdjobs.js";
@@ -26,6 +27,7 @@ export class SearchWorker implements OnApplicationBootstrap {
     @Inject(UserDatabase) private readonly database: UserDatabase,
     @Inject(ApifyService) private readonly apify: ApifyService,
     @Inject(JobsService) private readonly jobs: JobsService,
+    @Inject(AlertsService) private readonly alerts: AlertsService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -60,5 +62,6 @@ export class SearchWorker implements OnApplicationBootstrap {
       const error = expected ? problem.message : "Something went wrong. Please try again.";
       await save({ status: "failed", error, finishedAt: new Date() });
     }
+    await this.alerts.sendFinished(userId);
   }
 }

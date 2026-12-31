@@ -6,6 +6,8 @@ import { DocumentsModule } from "./modules/documents/documents.module.js";
 import { WritingWorker } from "./modules/documents/writing.worker.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { ScoringWorker } from "./modules/jobs/scoring.worker.js";
+import { ScheduleWorker } from "./modules/schedules/schedule.worker.js";
+import { SchedulesModule } from "./modules/schedules/schedules.module.js";
 import { SearchWorker } from "./modules/searches/search.worker.js";
 import { SearchesModule } from "./modules/searches/searches.module.js";
 import { SettingsModule } from "./modules/settings/settings.module.js";
@@ -19,9 +21,10 @@ import { QueueModule } from "./queue/queue.module.js";
     CvsModule,
     DocumentsModule,
     JobsModule,
+    SchedulesModule,
     SearchesModule,
     SettingsModule,
   ],
-  providers: [SearchWorker, ScoringWorker, WritingWorker],
+  providers: [SearchWorker, ScoringWorker, WritingWorker, ScheduleWorker],
 })
 export class WorkerModule {}

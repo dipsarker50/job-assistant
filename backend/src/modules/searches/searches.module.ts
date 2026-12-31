@@ -9,6 +9,6 @@ import { SearchesService } from "./searches.service.js";
   imports: [CredentialsModule, CvsModule],
   controllers: [SearchesController],
   providers: [SearchesService, ApifyService],
-  exports: [ApifyService],
+  exports: [ApifyService, SearchesService],
 })
 export class SearchesModule {}

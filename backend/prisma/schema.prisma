@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
   importFileExtension = "js"
 }
 
@@ -31,6 +31,7 @@ model User {
   jobSearches JobSearch[]
   jobs        Job[]
   documents   Document[]
+  schedules   SearchSchedule[]
 
   @@map("user")
 }
@@ -147,22 +148,23 @@ model AuditLog {
 }
 
 model Cv {
-  id                 String      @id @default(uuid()) @db.Uuid
-  userId             String      @map("user_id")
-  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String           @id @default(uuid()) @db.Uuid
+  userId             String           @map("user_id")
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   name               String
-  isDefault          Boolean     @default(false) @map("is_default")
+  isDefault          Boolean          @default(false) @map("is_default")
   /// "manual": the user picks what changes. "auto": AI picks for each job.
-  tailorMode         String      @default("manual") @map("tailor_mode")
+  tailorMode         String           @default("manual") @map("tailor_mode")
   /// Facts read from the CV. Nothing is tailored until the user confirms them.
   profile            Json?
-  profileConfirmedAt DateTime?   @map("profile_confirmed_at") @db.Timestamptz
-  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   versions           CvVersion[]
   jobSearches        JobSearch[]
   jobs               Job[]
   documents          Document[]
+  schedules          SearchSchedule[]
 
   @@index([userId])
   @@map("cvs")
@@ -191,29 +193,62 @@ model CvVersion {
 
 /// One search on a job website.
 model JobSearch {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @map("user_id")
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String          @id @default(uuid()) @db.Uuid
+  userId     String          @map("user_id")
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Set when a daily search started it.
+  scheduleId String?         @map("schedule_id") @db.Uuid
+  schedule   SearchSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
   /// The CV that found jobs are scored against.
-  cvId       String?   @map("cv_id") @db.Uuid
-  cv         Cv?       @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  cvId       String?         @map("cv_id") @db.Uuid
+  cv         Cv?             @relation(fields: [cvId], references: [id], onDelete: SetNull)
   source     String
   keyword    String
   filters    Json
-  maxJobs    Int       @map("max_jobs")
+  maxJobs    Int             @map("max_jobs")
   /// running, done or failed
-  status     String    @default("running")
+  status     String          @default("running")
   error      String?
   /// Lets a restarted worker continue the same paid run.
-  apifyRunId String?   @map("apify_run_id")
-  found      Int       @default(0)
-  added      Int       @default(0)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  apifyRunId String?         @map("apify_run_id")
+  found      Int             @default(0)
+  added      Int             @default(0)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  finishedAt DateTime?       @map("finished_at") @db.Timestamptz
+  /// When the user was told about the result of a daily search.
+  notifiedAt DateTime?       @map("notified_at") @db.Timestamptz
   jobs       Job[]
 
   @@index([userId, createdAt])
+  @@index([scheduleId, createdAt])
   @@map("job_searches")
+}
+
+/// A search that runs every day at the time the user chose.
+model SearchSchedule {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @map("user_id")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Left empty when the CV is deleted. The default CV is used then.
+  cvId      String?     @map("cv_id") @db.Uuid
+  cv        Cv?         @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  source    String
+  keyword   String
+  filters   Json
+  maxJobs   Int         @map("max_jobs")
+  /// For example "09:00", in the timezone from the user's settings.
+  time      String
+  enabled   Boolean     @default(true)
+  email     Boolean     @default(true)
+  nextRunAt DateTime    @map("next_run_at") @db.Timestamptz
+  /// Why the last run could not start.
+  error     String?
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  searches  JobSearch[]
+
+  @@index([userId])
+  @@index([enabled, nextRunAt])
+  @@map("search_schedules")
 }
 
 model Job {

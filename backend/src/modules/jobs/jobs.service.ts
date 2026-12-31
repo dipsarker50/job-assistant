@@ -107,6 +107,23 @@ export class JobsService {
     }));
   }
 
+  /** Numbers for the home page and the menu. */
+  async count(userId: string) {
+    const { qualifyThreshold } = await this.settings.get(userId);
+    return this.database.run(userId, async (tx) => {
+      const groups = await tx.job.groupBy({ by: ["status"], where: { userId }, _count: true });
+      const of = (status: string) => groups.find((group) => group.status === status)?._count ?? 0;
+      return {
+        new: await tx.job.count({ where: { userId, status: "open", seenAt: null } }),
+        qualified: await tx.job.count({ where: { userId, status: "open", score: { gte: qualifyThreshold } } }),
+        open: of("open"),
+        applied: of("applied"),
+        interview: of("interview"),
+        offer: of("offer"),
+      };
+    });
+  }
+
   /** Opening a job also marks it as seen. */
   async get(userId: string, id: string) {
     return this.database.run(userId, async (tx) => {

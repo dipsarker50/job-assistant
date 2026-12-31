@@ -17,6 +17,10 @@ Then, from this folder:
 - Website: http://localhost:3000
 - Email inbox (all mail is caught here): http://localhost:8025
 
+## Daily searches
+The `worker` starts them, so Docker must be running. If the computer was off at the chosen
+time, each missed search runs once when it is back.
+
 ## The CV compiler
 `latex/` compiles CVs from strangers, so it has no internet, secrets or shared folders.
 Packages and fonts are downloaded while the image is built. If a CV needs one that is

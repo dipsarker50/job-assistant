@@ -142,3 +142,26 @@ export type CvDocument = DocumentSummary &
 export type LetterDocument = DocumentSummary &
   InJob & { kind: "letter"; draft: { text: string; warnings: string[] } | null };
 export type JobDocument = CvDocument | LetterDocument | (DocumentSummary & InJob & { kind: "upload"; draft: null });
+
+/** What a search looks for. */
+export type SearchChoices = {
+  source: JobSearch["source"];
+  keyword: string;
+  maxJobs: number;
+  filters: { location: string; remote: boolean; postedWithinDays: number; jobType: string; jobLevel: string };
+};
+
+export type Schedule = SearchChoices & {
+  id: string;
+  cvId: string | null;
+  /** For example "09:00", in the user's timezone. */
+  time: string;
+  enabled: boolean;
+  email: boolean;
+  nextRunAt: string;
+  /** Why the last run could not start. */
+  error: string | null;
+  searches: Pick<JobSearch, "status" | "error" | "found" | "added" | "createdAt">[];
+};
+
+export type JobCounts = Record<"new" | "qualified" | "open" | "applied" | "interview" | "offer", number>;

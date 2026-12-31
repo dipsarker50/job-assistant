@@ -44,7 +44,7 @@ export function SearchProgress({ searches, waiting, failed }: Props) {
                 {search.keyword}, {sourceNames[search.source]}
               </span>
               <span className={`block ${search.status === "failed" ? "text-danger" : "text-muted"}`}>
-                {describe(search)}
+                {describeSearch(search)}
               </span>
             </li>
           ))}
@@ -54,7 +54,12 @@ export function SearchProgress({ searches, waiting, failed }: Props) {
   );
 }
 
-function describe({ status, error, found, added }: JobSearch): string {
+export function describeSearch({
+  status,
+  error,
+  found,
+  added,
+}: Pick<JobSearch, "status" | "error" | "found" | "added">): string {
   if (status === "running") return "Searching. This can take a few minutes.";
   if (status === "failed") return error ?? "Failed";
   return `${found} found, ${added} new to you`;
