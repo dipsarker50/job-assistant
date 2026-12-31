@@ -39,7 +39,7 @@ for part in backend frontend latex; do
   server "echo '$id' > '$dir/sent/$part'"
 done
 
-COPYFILE_DISABLE=1 tar -cf - compose.yaml caddy postgres server | server "tar -xf - -C '$dir'"
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - compose.yaml caddy postgres server | server "tar -xf - -C '$dir'"
 grep -vE '^SERVER_' "$settings" | server "umask 077; cat > '$dir/.env.new' && mv '$dir/.env.new' '$dir/.env'"
 
 server "sh -s" <<REMOTE

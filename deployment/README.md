@@ -25,7 +25,11 @@ the tests and the source code stay on your own computer.
 - **Settings:** `.env.server` on your own computer. See `.env.server.example`.
 - **Update after a change:** `./scripts/deploy.sh`. It builds here, sends what changed, saves
   the server's database and restarts. Add `--with-latex` after a change in `latex/`.
-- **nginx** on the server handles https and passes visitors on. Its file is `server/nginx.conf`.
+- **nginx** on the server handles https and passes visitors on. After a change in
+  `server/nginx.conf`, copy it to `~/infrastructure/nginx/sites/jobassistant.conf` there, then
+  run `sudo nginx -t && sudo systemctl reload nginx`.
+- **First time on a new server:** install Docker, run `deploy.sh`, make the certificate with
+  certbot, link the nginx file, and add `server/backup.sh` to `crontab -e`.
 
 On the server, in `~/projects/job-assistant` (docker needs `sudo` there):
 
