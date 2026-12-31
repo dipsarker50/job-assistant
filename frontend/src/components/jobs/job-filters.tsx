@@ -15,7 +15,7 @@ const views = {
   rejected: "Rejected",
   hidden: "Hidden",
 };
-const sources = { "": "All websites", linkedin: "LinkedIn", bdjobs: "Bdjobs", pasted: "Pasted" };
+const sources = { "": "All websites", linkedin: "LinkedIn", bdjobs: "Bdjobs", indeed: "Indeed UK", pasted: "Pasted" };
 const orders = { score: "Best match", newest: "Newest" };
 
 /** Filters live in the page address, so they work with the back button and bookmarks. */

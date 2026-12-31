@@ -13,10 +13,11 @@ import { AlertsService } from "../schedules/alerts.service.js";
 import { ApifyService } from "./apify.service.js";
 import type { SearchFilters } from "./dto/search.dto.js";
 import { bdjobs } from "./sources/bdjobs.js";
+import { indeed } from "./sources/indeed.js";
 import { linkedin } from "./sources/linkedin.js";
 import type { JobSource } from "./sources/source.js";
 
-const SOURCES: Record<string, JobSource> = { linkedin, bdjobs };
+const SOURCES: Record<string, JobSource> = { linkedin, bdjobs, indeed };
 
 @Injectable()
 export class SearchWorker implements OnApplicationBootstrap {
@@ -45,15 +46,18 @@ export class SearchWorker implements OnApplicationBootstrap {
 
     try {
       let { apifyRunId } = search;
+      const { keyword, maxJobs } = search;
+      // Only SearchesService writes the column, always as SearchFilters.
+      const query = { ...(search.filters as SearchFilters), keyword, maxJobs };
       if (!apifyRunId) {
-        const { keyword, maxJobs } = search;
-        // Only SearchesService writes the column, always as SearchFilters.
-        const filters = search.filters as SearchFilters;
-        apifyRunId = await this.apify.start(userId, source.actorId, source.buildInput({ ...filters, keyword, maxJobs }));
+        apifyRunId = await this.apify.start(userId, source.actorId, source.buildInput(query));
         await save({ apifyRunId });
       }
-      const items = await this.apify.collect(userId, apifyRunId, search.maxJobs);
-      const found = items.flatMap((item) => source.readJob(item) ?? []);
+      const items = await this.apify.collect(userId, apifyRunId, source.fetchCount?.(query) ?? maxJobs);
+      const found = items
+        .flatMap((item) => source.readJob(item) ?? [])
+        .filter((job) => source.accepts?.(job, query) ?? true)
+        .slice(0, maxJobs);
       const added = await this.jobs.addFound(userId, found, { searchId, cvId: search.cvId });
       await save({ status: "done", found: found.length, added, finishedAt: new Date() });
     } catch (problem) {

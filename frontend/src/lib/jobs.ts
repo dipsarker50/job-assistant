@@ -3,7 +3,14 @@ import type { JobSearch, JobStatus, JobSummary } from "@/types";
 export const sourceNames: Record<JobSummary["source"], string> = {
   linkedin: "LinkedIn",
   bdjobs: "Bdjobs",
+  indeed: "Indeed UK",
   pasted: "Pasted",
+};
+
+export const visaNames = {
+  offered: "Mentions visa sponsorship",
+  refused: "No visa sponsorship",
+  required: "Asks for the right to work in the UK",
 };
 
 export const statusNames: Record<JobStatus, string> = {

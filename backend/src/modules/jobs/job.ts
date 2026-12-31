@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const SOURCES = ["linkedin", "bdjobs", "pasted"] as const;
+export const SOURCES = ["linkedin", "bdjobs", "indeed", "pasted"] as const;
 export type Source = (typeof SOURCES)[number];
 
 /** A job in one shape, whichever website it came from. */
@@ -19,6 +19,8 @@ export type FoundJob = {
   deadline: Date | null;
   applyUrl: string | null;
   jobUrl: string | null;
+  /** UK adverts only: what they say about a visa. */
+  visa?: string | null;
 };
 
 const MAX_DESCRIPTION = 30_000;

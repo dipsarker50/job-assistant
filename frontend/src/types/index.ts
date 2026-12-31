@@ -71,7 +71,7 @@ export type Evaluation = {
 
 export type JobSummary = {
   id: string;
-  source: "linkedin" | "bdjobs" | "pasted";
+  source: "linkedin" | "bdjobs" | "indeed" | "pasted";
   title: string;
   company: string;
   location: string;
@@ -85,6 +85,8 @@ export type JobSummary = {
   evaluation: Evaluation | null;
   employmentType: string | null;
   applyUrl: string | null;
+  /** UK adverts only: what the words in them say about a visa. */
+  visa: "offered" | "refused" | "required" | null;
   createdAt: string;
   /** The CV it was scored against. */
   cv: { name: string } | null;
@@ -118,7 +120,7 @@ export type JobList = {
 
 export type JobSearch = {
   id: string;
-  source: "linkedin" | "bdjobs";
+  source: "linkedin" | "bdjobs" | "indeed";
   keyword: string;
   status: "running" | "done" | "failed";
   error: string | null;
@@ -161,7 +163,16 @@ export type SearchChoices = {
   source: JobSearch["source"];
   keyword: string;
   maxJobs: number;
-  filters: { location: string; remote: boolean; postedWithinDays: number; jobType: string; jobLevel: string };
+  filters: {
+    location: string;
+    remote: boolean;
+    postedWithinDays: number;
+    jobType: string;
+    jobLevel: string;
+    /** Indeed only. */
+    distanceMiles?: number;
+    visaSponsorship?: boolean;
+  };
 };
 
 export type Schedule = SearchChoices & {

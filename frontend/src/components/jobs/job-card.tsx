@@ -1,13 +1,13 @@
 import Link from "@/components/ui/link";
 import { MatchBar } from "@/components/jobs/match-bar";
 import { NewLabel } from "@/components/ui/label";
-import { langOf } from "@/lib/jobs";
+import { langOf, visaNames } from "@/lib/jobs";
 import { isGoodMatch, nextStep, type Tone } from "@/lib/next-step";
 import type { ListedJob } from "@/types";
 
 export type CardJob = Pick<
   ListedJob,
-  "title" | "company" | "employmentType" | "status" | "seenAt" | "scoring" | "score" | "evaluation" | "cvDocument"
+  "title" | "company" | "employmentType" | "status" | "seenAt" | "scoring" | "score" | "evaluation" | "visa" | "cvDocument"
 >;
 type Props = {
   job: CardJob;
@@ -43,6 +43,7 @@ export function JobCard({ job, threshold, href, selected = false, onNavigate }: 
             {job.company}
             {job.employmentType && `, ${job.employmentType.toLowerCase()}`}
           </p>
+          {job.visa && <p className={`mt-0.5 text-small text-muted ${quiet}`}>{visaNames[job.visa]}</p>}
         </div>
         <CardScore job={job} low={low} selected={selected} />
       </div>

@@ -13,6 +13,10 @@ const linkedinJob = (id, title, more = {}) => ({
   id, title, companyName: "Acme", location: "Dhaka", postedAt: "2026-12-01", descriptionText: `${title} needed. Python is required.`,
   link: `https://www.linkedin.com/jobs/view/${id}?trackingId=x`, ...more,
 });
+const indeedJob = (id, title, type, jobDescription) => ({
+  id, title, jobDescription, jobTypes: [type], companyDetails: { name: "Delta Ltd" }, formattedLocation: "London", expired: false,
+  pubDate: 1796000000000, salary: { min: 40000, max: 50000, type: "YEAR", currencyCode: "GBP" }, attributes: [{ key: "x", label: "Git" }],
+});
 /** Each scraper with the settings it accepts, as listed on its Apify page. */
 const actors = {
   hKByXkMQaC5Qt9UMN: {
@@ -28,6 +32,16 @@ const actors = {
   "5rkl00rFGoyw7UclT": {
     settings: ["keywords", "country", "maxItems", "jobType", "jobLevel", "postedWithin", "isRemote", "fetchExtraJobInfo", "descriptionFormat"],
     items: [{ id: "9", title: "SQL Developer", url: "https://bdjobs.com/h/details/9", company: { name: "Beta" }, location: { formatted: "Khulna, Bangladesh" }, jobType: ["Full-time"], skills: ["SQL"], description: "SQL work" }],
+  },
+  qA8rz8tR61HdkfTBL: {
+    settings: ["country", "query", "location", "radiusKm", "postedWithinDays", "count"],
+    items: [
+      indeedJob("a1", "React Developer", "Part-time", "We offer visa sponsorship."),
+      indeedJob("a2", "Node Developer", "Full-time", "Visa sponsorship is not available."),
+      indeedJob("a3", "Java Developer", "Full-time", "You must have the right to work in the UK."),
+      indeedJob("a4", "Go Developer", "Full-time", "Skilled Worker visa sponsorship is available."),
+      indeedJob("a5", "PHP Developer", "Full-time", "We build websites."),
+    ],
   },
 };
 const runs = [];
@@ -87,7 +101,7 @@ createServer(async (request, response) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(reply));
   };
-  if (path === "/started-runs") return send(200, runs.map((run) => run.input.keywords));
+  if (path === "/started-runs") return send(200, runs.map((run) => run.input.keywords ?? run.input.query));
   if (key.includes("rejected")) return send(401, { error: `bad key ${key}` });
   if (key.includes("redirect")) {
     response.writeHead(302, { location: "http://postgres:5432/" });
@@ -133,7 +147,7 @@ createServer(async (request, response) => {
   if (kind === "acts") {
     const unknown = Object.keys(body).filter((name) => !actors[id]?.settings.includes(name));
     if (unknown.length > 0) return send(400, { error: `unknown settings ${unknown}` });
-    const seconds = body.keywords.includes("slow") ? 12 : 1;
+    const seconds = (body.keywords ?? body.query).includes("slow") ? 12 : 1;
     runs.push({ actor: id, input: body, readyAt: Date.now() + seconds * 1000 });
     return send(201, { data: { id: `run${runs.length - 1}`, status: "READY" } });
   }

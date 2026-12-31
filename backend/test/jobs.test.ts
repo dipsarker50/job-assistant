@@ -93,6 +93,20 @@ describe("searching", () => {
     expect((await jobs(alice, "source=bdjobs")).items[0]).toMatchObject({ title: "SQL Developer", score: 82 });
   }, 40_000);
 
+  it("searches Indeed UK and checks type and visa in each advert", async () => {
+    const erin = await prepare("erin.jobs@example.com");
+    const inLeeds = { source: "indeed", location: "Leeds", distanceMiles: 25 };
+    await search(erin, { ...inLeeds, distanceMiles: 7 }, 400);
+    await search(erin, { ...inLeeds, jobType: "fulltime", visaSponsorship: true });
+    expect(await settle(erin)).toMatchObject({ status: "done", found: 1, added: 1 });
+    await search(erin, { ...inLeeds, maxJobs: 3 });
+    expect(await settle(erin)).toMatchObject({ status: "done", found: 3, added: 3 });
+    const { items } = await jobs(erin, "source=indeed&sort=newest");
+    expect(Object.fromEntries((items as { title: string; visa?: string }[]).map(({ title, visa }) => [title, visa]))).toEqual({
+      ...{ "Go Developer": "offered", "React Developer": "offered", "Node Developer": "refused", "Java Developer": "required" },
+    });
+  }, 60_000);
+
   it("continues after a crash without paying for a second run", async () => {
     await search(bob, { keyword: "slow developer" });
     await new Promise((resolve) => setTimeout(resolve, 5_000));

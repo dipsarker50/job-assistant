@@ -269,7 +269,7 @@ model Job {
   search         JobSearch? @relation(fields: [searchId], references: [id], onDelete: SetNull)
   cvId           String?    @map("cv_id") @db.Uuid
   cv             Cv?        @relation(fields: [cvId], references: [id], onDelete: SetNull)
-  /// linkedin, bdjobs or pasted
+  /// linkedin, bdjobs, indeed or pasted
   source         String
   externalId     String?    @map("external_id")
   /// Same title, company and place: the same job, even from another website.
@@ -286,6 +286,8 @@ model Job {
   deadline       DateTime?  @db.Date
   applyUrl       String?    @map("apply_url")
   jobUrl         String?    @map("job_url")
+  /// UK adverts only: offered, refused or required. See modules/searches/sources/visa.ts
+  visa           String?
   /// open, applied, interview, offer, rejected or hidden
   status         String     @default("open")
   seenAt         DateTime?  @map("seen_at") @db.Timestamptz

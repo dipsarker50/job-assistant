@@ -14,7 +14,7 @@ import { Column, Columns } from "@/components/ui/columns";
 import { Icon } from "@/components/ui/icon";
 import { Message } from "@/components/ui/message";
 import { Section } from "@/components/ui/section";
-import { formatDay, langOf, sourceNames } from "@/lib/jobs";
+import { formatDay, langOf, sourceNames, visaNames } from "@/lib/jobs";
 import { jobSteps, nextStep } from "@/lib/next-step";
 import { fetchFromBackend, requireUser } from "@/lib/server-api";
 import type { CvSummary, DocumentSummary, Job, Settings } from "@/types";
@@ -38,6 +38,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     ["Salary", job.salary ?? "Not given"],
     ["Type", job.employmentType],
     ["Level", job.seniority],
+    ["UK visa", job.visa ? visaNames[job.visa] : job.source === "indeed" ? "The advert does not say" : null],
     ["Skills", job.skills.join(", ")],
     ["Posted", job.postedAt && formatDay(job.postedAt)],
     ["Apply before", job.deadline && formatDay(job.deadline)],

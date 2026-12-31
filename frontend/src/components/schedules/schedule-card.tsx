@@ -113,8 +113,12 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
 
 /** The server deletes for good, so Undo adds the same search again. */
 async function restore({ source, keyword, maxJobs, filters, time, email, enabled, cvId }: Schedule) {
-  const { remote, postedWithinDays, location, jobType, jobLevel } = filters;
-  const own = source === "linkedin" ? { location } : { jobType, jobLevel };
+  const { remote, postedWithinDays, location, jobType, jobLevel, distanceMiles, visaSponsorship } = filters;
+  const own = {
+    linkedin: { location },
+    bdjobs: { jobType, jobLevel },
+    indeed: { location, jobType, distanceMiles, visaSponsorship },
+  }[source];
   try {
     await sendToBackend("POST", "/schedules", {
       ...{ source, keyword, maxJobs, remote, postedWithinDays, time, email, enabled },

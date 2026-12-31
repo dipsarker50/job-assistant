@@ -27,6 +27,7 @@ const listFields = {
   evaluation: true,
   employmentType: true,
   applyUrl: true,
+  visa: true,
   createdAt: true,
   cv: { select: { name: true } },
   documents: {
