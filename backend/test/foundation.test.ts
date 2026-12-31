@@ -180,6 +180,18 @@ describe("web protection", () => {
     expect(scripts.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
   });
 
+  it("does not block someone who keeps using the portal", async () => {
+    const visitor = new Visitor();
+    const statuses = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, () => visitor.request("GET", "/api/auth/get-session")),
+      );
+      for (const response of responses) statuses.add(response.status);
+    }
+    expect([...statuses]).toEqual([200]);
+  });
+
   // Last: uses up this address's login attempts.
   it("limits password guessing, even with a faked address", async () => {
     const statuses: number[] = [];

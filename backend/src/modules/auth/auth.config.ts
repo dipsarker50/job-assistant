@@ -52,6 +52,9 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
       window: MINUTE,
       max: 100,
       customRules: {
+        // Every page load asks this. The counter only restarts after a full
+        // minute without requests, so normal use would reach the limit.
+        "/get-session": false,
         "/sign-in/email": { window: 5 * MINUTE, max: 10 },
         "/sign-up/email": { window: 10 * MINUTE, max: 10 },
         "/request-password-reset": { window: 15 * MINUTE, max: 5 },
