@@ -43,6 +43,7 @@ export function Preferences({ settings, timezones, theme }: Props) {
           type="number"
           min={0}
           max={100}
+          hint="Emails from daily searches list only jobs with this score or more."
           defaultValue={settings.qualifyThreshold}
           required
         />

@@ -37,7 +37,7 @@ const listFields = {
   cv: { select: { id: true, name: true, kind: true } },
   documents: {
     where: { kind: "cv", status: { not: "failed" } },
-    select: { id: true, status: true, approvedAt: true },
+    select: { id: true, status: true, error: true, approvedAt: true },
     orderBy: { createdAt: "desc" },
     take: 1,
   },

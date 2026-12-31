@@ -84,7 +84,7 @@ export class AiService {
       if (result.success) return result.data;
     }
     throw new UnprocessableEntityException(
-      "The AI gave an answer that could not be used. Try again or choose another model.",
+      `${provider === "claude" ? "Claude" : PROVIDERS[provider].name} gave an answer that could not be used. Try again or choose another model.`,
     );
   }
 

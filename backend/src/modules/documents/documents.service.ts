@@ -25,6 +25,8 @@ import { letterToLatex } from "./letter.js";
 const MAX_PER_JOB = 20;
 /** Longer than the worker ever needs, so the work was lost. */
 const GIVE_UP_MS = 45 * 60_000;
+/** The same for one that waits for an AI limit. WritingWorker gives up after a day. */
+const GIVE_UP_WAITING_MS = 25 * 60 * 60_000;
 
 const listFields = {
   id: true,
@@ -226,8 +228,14 @@ export class DocumentsService {
 }
 
 async function giveUpOnLost(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  const before = (age: number) => ({ lt: new Date(Date.now() - age) });
   await tx.document.updateMany({
-    where: { userId, status: "pending", createdAt: { lt: new Date(Date.now() - GIVE_UP_MS) } },
+    where: {
+      userId,
+      status: "pending",
+      // While it waits, "error" says why.
+      OR: [{ error: null, createdAt: before(GIVE_UP_MS) }, { createdAt: before(GIVE_UP_WAITING_MS) }],
+    },
     data: { status: "failed", error: "This took too long. Please try again." },
   });
 }

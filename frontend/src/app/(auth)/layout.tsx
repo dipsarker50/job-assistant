@@ -13,7 +13,7 @@ const example: CardJob = {
   evaluation: null,
   visa: null,
   cv: null,
-  cvDocument: { id: "example", status: "ready", approvedAt: null },
+  cvDocument: { id: "example", status: "ready", error: null, approvedAt: null },
 };
 
 export default function AuthLayout({ children }: { children: ReactNode }) {

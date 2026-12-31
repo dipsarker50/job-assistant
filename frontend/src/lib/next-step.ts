@@ -22,6 +22,9 @@ const afterApplying: Partial<Record<JobStatus, NextStep>> = {
 
 export const isGoodMatch = (score: number | null, threshold: number) => score !== null && score >= threshold;
 
+/** AI has reached its limit or cannot be reached. Then "error" says why, and writing continues by itself. */
+export const isWaiting = ({ status, error }: Pick<CvState, "status" | "error">) => status === "pending" && error !== null;
+
 /** People with a PDF or Word CV apply with that file, so there is no CV to create. */
 const hasOwnFile = (job: Scored) => job.cv?.kind === "file";
 
@@ -29,6 +32,7 @@ const hasOwnFile = (job: Scored) => job.cv?.kind === "file";
 export function nextStep(job: Scored, cv: CvState | null, threshold: number): NextStep {
   const after = afterApplying[job.status];
   if (after) return after;
+  if (cv && isWaiting(cv)) return { text: "Your CV waits for AI", tone: "none", action: null };
   if (cv?.status === "pending") return { text: "AI is writing your CV…", tone: "todo", action: null };
   if (cv?.approvedAt) return { text: "CV ready. You can apply.", tone: "todo", action: "apply" };
   if (cv) return { text: "CV written. Please review it.", tone: "todo", action: "review" };
@@ -57,7 +61,7 @@ export function jobSteps(
   const cvStep: Step = cv?.approvedAt
     ? { name: "CV", note: "PDF ready", tone: "done" }
     : cv?.status === "pending"
-      ? { name: "CV", note: "AI is writing…", tone: "todo" }
+      ? { name: "CV", note: isWaiting(cv) ? "Waiting for AI" : "AI is writing…", tone: "todo" }
       : cv
         ? { name: action === "review" ? "Review CV" : "CV", note: "Waiting for you", tone: action === "review" ? "todo" : "none" }
         : hasOwnFile(job)

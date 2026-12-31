@@ -102,7 +102,7 @@ export type JobSummary = {
 };
 
 /** The newest CV that AI wrote for a job. */
-export type CvState = Pick<DocumentSummary, "id" | "status" | "approvedAt">;
+export type CvState = Pick<DocumentSummary, "id" | "status" | "error" | "approvedAt">;
 export type ListedJob = JobSummary & { cvDocument: CvState | null };
 
 export type Job = JobSummary & {

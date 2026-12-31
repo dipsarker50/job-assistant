@@ -50,10 +50,17 @@ export function retryTime(headers: ReplyHeaders, now = Date.now()): Date | undef
 export function bothFailed(main: unknown, backup: unknown): unknown {
   // The user can fix this one.
   if (backup instanceof AiSetupError) return backup;
+  if (!(main instanceof UnprocessableEntityException && backup instanceof UnprocessableEntityException)) return main;
   const limits = [main, backup].filter((problem) => problem instanceof AiLimitError);
-  if (limits.length === 0) return main;
+  const both = `${firstSentence(main)} ${firstSentence(backup)} Try again later.`;
+  if (limits.length === 0) return new UnprocessableEntityException(both);
   const times = limits.flatMap(({ retryAt }) => (retryAt ? [retryAt.getTime()] : []));
-  const bothLimited = limits.length === 2 && !limits.some((problem) => problem instanceof AiOfflineError);
-  const message = bothLimited ? "Both of your AI providers have reached a limit. Try again later." : limits[0]!.message;
+  const offline = limits.filter((problem) => problem instanceof AiOfflineError).length;
+  if (offline === 2) return main;
+  const bothLimited = limits.length === 2 && offline === 0;
+  const message = bothLimited ? "Both of your AI providers have reached a limit. Try again later." : both;
   return new AiLimitError(message, times.length > 0 ? new Date(Math.min(...times)) : undefined);
 }
+
+/** What happened, without the advice after it. */
+const firstSentence = ({ message }: Error) => `${message.split(". ")[0]!.replace(/\.$/, "")}.`;

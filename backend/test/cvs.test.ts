@@ -160,6 +160,11 @@ describe("the backup AI", () => {
     await useKeys("openrouter-nonsense-key-1", "harbor-working-key-1");
     await extract(201);
 
+    await useKeys("openrouter-always-limited-1", "harbor-nonsense-key-1");
+    expect((await extract(422)).message).toBe(
+      "OpenRouter says you have reached a limit. TokenHarbor gave an answer that could not be used. Try again later.",
+    );
+
     await useKeys("openrouter-always-limited-1", "harbor-always-limited-1");
     expect((await extract(422)).message).toMatch(/^Both of your AI providers/);
     await useKeys("openrouter-always-limited-1", "harbor-working-key-1");

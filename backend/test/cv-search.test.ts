@@ -136,7 +136,7 @@ describe("daily searches with a CV", () => {
     expect(saved).toMatchObject({ source: "cv", keyword: "Python Developer", filters: { ...PLAN, filters } });
     sql("portal_owner", `UPDATE search_schedules SET next_run_at = now() - interval '1 day' WHERE id = '${id}'`);
     await expect
-      .poll(async () => (await emailsTo("dave.cvsearch@example.com", "new jobs for you")).length, { timeout: 80_000, interval: 1_000 })
+      .poll(async () => (await emailsTo("dave.cvsearch@example.com", "for you")).length, { timeout: 80_000, interval: 1_000 })
       .toBe(1);
     await send(visitor, "PUT", `/schedules/${id}`, { source: "linkedin", keyword: "nurse", time: "10:00" }, 204);
     expect(await send(visitor, "GET", "/schedules")).toMatchObject([{ source: "linkedin", keyword: "nurse" }]);

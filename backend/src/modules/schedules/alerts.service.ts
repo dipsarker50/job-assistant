@@ -4,6 +4,7 @@ import { QueueService } from "../../queue/queue.service.js";
 import { UserDatabase } from "../../database/user-database.service.js";
 import { MailService } from "../mail/mail.service.js";
 import { AlertEmailService } from "../settings/alert-email.service.js";
+import { SettingsService } from "../settings/settings.service.js";
 
 const LISTED = 10;
 const TRY_AGAIN_MS = 15 * 60_000;
@@ -25,6 +26,8 @@ type Result = {
   status: string;
   error: string | null;
   jobs: AlertJob[];
+  /** The lowest score of a good match. */
+  threshold: number;
 };
 
 /** Emails people about the results of their daily searches. */
@@ -34,6 +37,7 @@ export class AlertsService {
     @Inject(ENV) private readonly env: Env,
     @Inject(UserDatabase) private readonly database: UserDatabase,
     @Inject(AlertEmailService) private readonly alertEmail: AlertEmailService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(QueueService) private readonly queue: QueueService,
     @Inject(MailService) private readonly mail: MailService,
   ) {}
@@ -43,6 +47,7 @@ export class AlertsService {
    * An email that could not be sent is tried again later.
    */
   async sendFinished(userId: string): Promise<void> {
+    const { qualifyThreshold: threshold } = await this.settings.get(userId);
     const results = await this.database.run(userId, async (tx) => {
       const finished = await tx.jobSearch.findMany({
         where: {
@@ -80,9 +85,10 @@ export class AlertsService {
           where: { id, userId, notifiedAt: null },
           data: { notifiedAt: new Date() },
         });
-        // Nothing new is not worth an email.
-        if (count === 1 && schedule?.email && (result.jobs.length > 0 || result.status === "failed")) {
-          claimed.push({ id, ...result });
+        // Only low scores are not worth an email. A missing score is: a good job could hide behind it.
+        const news = result.jobs.some(({ score }) => score === null || score >= threshold);
+        if (count === 1 && schedule?.email && (news || result.status === "failed")) {
+          claimed.push({ id, ...result, threshold });
         }
       }
       return claimed;
@@ -102,7 +108,7 @@ export class AlertsService {
 }
 
 /** Job posts come from strangers, so their text stays on one line and out of the subject. */
-export function writeAlert({ keyword, status, error, jobs }: Result, origin: string): { subject: string; text: string } {
+export function writeAlert({ keyword, status, error, jobs, threshold }: Result, origin: string): { subject: string; text: string } {
   const footer = `\n\nChange or stop these emails: ${origin}/schedules`;
   if (status === "failed") {
     return {
@@ -110,20 +116,33 @@ export function writeAlert({ keyword, status, error, jobs }: Result, origin: str
       text: `The daily search for "${clean(keyword)}" stopped: ${error ?? "unknown problem"}${footer}`,
     };
   }
-  const lines = jobs.slice(0, LISTED).map((job) => describeJob(job, origin));
-  const more = jobs.length > LISTED ? `\n\nAnd ${jobs.length - LISTED} more: ${origin}/jobs?view=new` : "";
+  const good = jobs.filter(({ score }) => score !== null && score >= threshold);
+  const unscored = jobs.filter(({ score }) => score === null).length;
+  const low = jobs.length - good.length - unscored;
+  const more = good.length - LISTED;
+  const parts = [
+    good.length > 0
+      ? `Good matches for "${clean(keyword)}", best first:`
+      : `The daily search for "${clean(keyword)}" found new jobs, but no good match yet.`,
+    ...good.slice(0, LISTED).map((job) => describeJob(job, origin)),
+    more > 0 && `And ${more} more: ${origin}/jobs?view=qualified`,
+    low > 0 && `${count(low, "other new job")} scored below ${threshold}.`,
+    unscored > 0 && `AI could not score ${count(unscored, "new job")}. See why: ${origin}/jobs?view=new`,
+  ];
   return {
-    subject: jobs.length === 1 ? "1 new job for you" : `${jobs.length} new jobs for you`,
-    text: `New results for "${clean(keyword)}", best match first:\n\n${lines.join("\n\n")}${more}${footer}`,
+    subject: good.length > 0 ? `${count(good.length, "new job")} for you` : `AI could not score ${count(unscored, "new job")}`,
+    text: parts.filter(Boolean).join("\n\n") + footer,
   };
 }
+
+const count = (number: number, name: string) => `${number} ${name}${number === 1 ? "" : "s"}`;
 
 /** The portal may run on one computer only, so the job's own page is listed too. */
 function describeJob({ id, title, company, location, score, deadline, applyUrl, jobUrl }: AlertJob, origin: string) {
   const date = deadline?.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const page = jobUrl ?? applyUrl;
   return [
-    `${score ?? "No score"} - ${clean(title)}, ${clean(company)}`,
+    `${score} - ${clean(title)}, ${clean(company)}`,
     `${clean(location)}${date ? `. Apply before ${date}` : ""}`,
     ...(page ? [`Job page: ${page}`] : []),
     `In Job Assistant: ${origin}/jobs/${id}`,

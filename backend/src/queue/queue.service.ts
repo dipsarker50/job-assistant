@@ -8,11 +8,12 @@ import {
 import { PgBoss } from "pg-boss";
 import { ENV, type Env } from "../config/env.js";
 
-/** Messages hold only ids. Never put keys, CVs or job texts in them. */
+/** Messages hold only ids and counts. Never put keys, CVs or job texts in them. */
 export type Messages = {
   search: { userId: string; searchId: string };
   score: { userId: string };
-  write: { userId: string; documentId: string };
+  /** "blindTries": earlier tries at a limit without a known end. */
+  write: { userId: string; documentId: string; blindTries?: number };
   /** Emails that could not be sent the first time. */
   alert: { userId: string };
 };

@@ -55,7 +55,7 @@ export function ScheduleCard({ schedule, timezone, onEdit }: Props) {
           {schedule.source === "cv"
             ? `From your CV: ${describePlaces(schedule.filters.filters)}. The best ${schedule.maxJobs} new jobs.`
             : `${sourceNames[schedule.source]}, up to ${schedule.maxJobs} jobs.`}{" "}
-          {schedule.email ? "Emails you about new jobs." : "No email."}
+          {schedule.email ? "Emails you good matches." : "No email."}
         </p>
       </div>
       <div className="order-last col-span-full min-w-0 wide:col-start-2">

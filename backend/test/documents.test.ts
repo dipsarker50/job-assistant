@@ -172,6 +172,41 @@ describe("CVs for a job", () => {
   }, 180_000);
 });
 
+describe("reaching the AI's limit", () => {
+  const waiting = (id: string) =>
+    expect
+      .poll(async () => (await send<Document>(alice, "GET", `/documents/${id}`)).error, { timeout: 20_000, interval: 300 })
+      .toMatch(/continue by itself/);
+  const start = async (jobId: string, kind: "cv" | "letter") =>
+    (await send<{ id: string }>(alice, "POST", `/jobs/${jobId}/documents/${kind}`, kind === "cv" ? { cvId } : { cvId, name: "A" }, 201)).id;
+
+  it("waits, says so, and continues by itself, even after a crash", async () => {
+    const jobId = await addJob(alice, "Limited");
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-limited-docs-key-1" });
+    const ids = [await start(jobId, "cv"), await start(jobId, "letter")];
+    for (const id of ids) await waiting(id);
+    const { items } = await send<{ items: { id: string; cvDocument: unknown }[] }>(alice, "GET", "/jobs");
+    expect(items.find((job) => job.id === jobId)!.cvDocument).toMatchObject({ status: "pending", error: expect.any(String) });
+    crash("worker");
+    for (const id of ids) expect(await settle(alice, id, 60)).toMatchObject({ status: "ready", error: null });
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-working-key-123" });
+  }, 120_000);
+
+  it("can be deleted while it waits", async () => {
+    const jobId = await addJob(alice, "Always limited");
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-always-limited-1" });
+    const id = await start(jobId, "cv");
+    await waiting(id);
+    // Longer than writing ever takes, but it still waits.
+    sql("portal_owner", `UPDATE documents SET created_at = now() - interval '3 hours' WHERE id = '${id}'`);
+    expect((await send<Document>(alice, "GET", `/documents/${id}`)).status).toBe("pending");
+    await send(alice, "POST", `/jobs/${jobId}/documents/cv`, { cvId }, 409);
+    await send(alice, "DELETE", `/documents/${id}`, undefined, 204);
+    await send(alice, "PUT", "/credentials/openai", { secret: "sk-test-working-key-123" });
+    expect((await write(alice, jobId, "cv", { cvId })).status).toBe("ready");
+  }, 90_000);
+});
+
 describe("cover letters", () => {
   it("can be edited, and prints anything typed as plain text", async () => {
     const letter = await write(alice, await addJob(alice, "Letter"), "letter", { name: "Alice Example" });

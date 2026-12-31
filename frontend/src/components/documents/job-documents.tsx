@@ -14,6 +14,7 @@ import { Notice } from "@/components/ui/notice";
 import { Row, Rows } from "@/components/ui/rows";
 import { Section } from "@/components/ui/section";
 import { sendToBackend } from "@/lib/api";
+import { isWaiting } from "@/lib/next-step";
 import { useAction } from "@/lib/use-action";
 import type { CvSummary, DocumentSummary, Job } from "@/types";
 
@@ -147,7 +148,8 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
   );
 }
 
-function describe({ kind, status, approvedAt }: DocumentSummary) {
+function describe({ kind, status, error, approvedAt }: DocumentSummary) {
+  if (isWaiting({ status, error })) return `Waiting. ${error}`;
   if (status === "pending") return "AI is writing…";
   if (kind === "upload") return "Your file";
   if (status === "failed") return null;
@@ -173,7 +175,7 @@ function DocumentRow({ item }: { item: DocumentSummary }) {
       note={
         <>
           {describe(item)}
-          {item.error && <span className="block text-bad">{item.error}</span>}
+          {item.status === "failed" && <span className="block text-bad">{item.error}</span>}
         </>
       }
     >
@@ -189,7 +191,7 @@ function DocumentRow({ item }: { item: DocumentSummary }) {
           <span className="sr-only">: {item.name}</span>
         </a>
       )}
-      {item.status !== "pending" && (
+      {(item.status !== "pending" || isWaiting(item)) && (
         <Button variant="delete" aria-haspopup="dialog" onClick={() => setConfirming(true)}>
           Delete
           <span className="sr-only">: {item.name}</span>

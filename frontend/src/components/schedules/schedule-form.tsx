@@ -73,7 +73,7 @@ export function ScheduleForm({ schedule, cvs, onClose }: Props) {
         </>
       )}
       <Choice type="checkbox" name="email" defaultChecked={schedule?.email ?? true}>
-        Email me when there are new jobs
+        Email me new jobs that are a good match
       </Choice>
       <Notice error={action.error} />
       <div className="flex flex-wrap gap-3">

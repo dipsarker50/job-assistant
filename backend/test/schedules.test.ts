@@ -71,8 +71,11 @@ describe("daily searches", () => {
     const schedule = await until(() => find(alice, id), isFinished);
     expect(schedule.searches[0]).toMatchObject({ status: "done", added: 3 });
     expect(new Date(schedule.nextRunAt).getTime()).toBeGreaterThan(Date.now());
-    const [email] = await until(() => emailsTo("alice.daily@example.com", "new jobs for you"), (found) => found.length > 0);
+    const [email] = await until(() => emailsTo("alice.daily@example.com", "new job for you"), (found) => found.length > 0);
     expect(email).toContain("82 - Python Developer, Acme");
+    expect(email).not.toContain("Truck Driver");
+    expect(email).toContain("1 other new job scored below 50.");
+    expect(email).toContain("AI could not score 1 new job.");
     expect(email).toMatch(/http:\/\/localhost:3100\/jobs\/[\w-]{36}/);
 
     // The same jobs again: nothing new, so no second email. No other missed day is run.
@@ -80,9 +83,21 @@ describe("daily searches", () => {
     await until(() => find(alice, id), isFinished);
     await new Promise((resolve) => setTimeout(resolve, 17_000));
     expect(runsOf(id)).toBe(2);
-    expect(await emailsTo("alice.daily@example.com", "new jobs for you")).toHaveLength(1);
+    expect(await emailsTo("alice.daily@example.com", "new job for you")).toHaveLength(1);
     expect((await send<{ new: number }>(alice, "GET", "/jobs/count")).new).toBe(3);
   }, 120_000);
+
+  it("sends no email when no new job is a good match", async () => {
+    const erin = await prepare("erin.daily@example.com");
+    await send(erin, "PUT", "/settings", { qualifyThreshold: 90 });
+    const id = await add(erin, { source: "bdjobs" });
+    makeDue(id);
+    await until(() => find(erin, id), isFinished);
+    const done = () => sql("portal_owner", `SELECT count(*) FROM job_searches WHERE schedule_id = '${id}' AND notified_at IS NOT NULL`);
+    await until(async () => done(), (count) => count === "1");
+    expect((await send<{ new: number }>(erin, "GET", "/jobs/count")).new).toBe(1);
+    expect(await emailsTo("erin.daily@example.com", "job")).toEqual([]);
+  }, 90_000);
 
   it("runs two that are due together one after the other", async () => {
     const ids = [await add(bob, { email: false }), await add(bob, { source: "bdjobs", email: false })];
@@ -146,7 +161,7 @@ describe("daily searches", () => {
     expect(minutes).toBeGreaterThan(13);
     await new Promise((resolve) => setTimeout(resolve, 3_000));
     sql("portal_owner", "UPDATE queue.job SET start_after = now() WHERE name = 'alert' AND state = 'created'");
-    const read = () => emailsTo("carol.daily@example.com", "new jobs for you");
+    const read = () => emailsTo("carol.daily@example.com", "new job for you");
     expect(await until(read, (found) => found.length > 0)).toHaveLength(1);
     await send(carol, "POST", `/schedules/${id}/run`, undefined, 201);
     await until(() => find(carol, id), isFinished);
@@ -210,9 +225,9 @@ describe("the address for alerts", () => {
     expect(await settings(dave)).toMatchObject({ alertEmail: "dave.alerts@example.com", newAlertEmail: null });
 
     makeDue(await add(dave));
-    const alerts = () => emailsTo("dave.alerts@example.com", "new jobs for you");
+    const alerts = () => emailsTo("dave.alerts@example.com", "new job for you");
     expect(await until(alerts, (found) => found.length > 0)).toHaveLength(1);
-    expect(await emailsTo("dave.daily@example.com", "new jobs for you")).toEqual([]);
+    expect(await emailsTo("dave.daily@example.com", "new job for you")).toEqual([]);
 
     await send(dave, "DELETE", "/settings/alert-email", undefined, 204);
     expect((await settings(dave)).alertEmail).toBeNull();

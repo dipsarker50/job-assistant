@@ -1,3 +1,4 @@
+import { UnprocessableEntityException } from "@nestjs/common";
 import { expect, it } from "vitest";
 import { AiKeyError, AiLimitError, AiOfflineError, AiSetupError, aiProblem, bothFailed, retryTime } from "./ai-problems.js";
 import { freeFirst, geminiTextModels, parseJson, realStatus } from "./ai.service.js";
@@ -51,8 +52,14 @@ it("reports the most useful problem when both AIs fail", () => {
   expect(down).not.toBeInstanceOf(AiSetupError);
   expect(bothFailed(limit(5), key)).toBe(key);
   expect(bothFailed(down, new Error("x"))).toBe(down);
+  expect(bothFailed(down, aiProblem("Backup", 500))).toMatchObject({ message: "Main had a problem. Backup had a problem. Try again later." });
   expect(bothFailed(limit(9), limit(5))).toMatchObject({ retryAt: new Date(5), message: expect.stringMatching(/^Both/) });
   expect(bothFailed(limit(), limit(5))).toMatchObject({ retryAt: new Date(5) });
   expect(bothFailed(new AiOfflineError("Main"), new AiOfflineError("Backup"))).toMatchObject({ message: expect.stringMatching(/^Main could not be reached/) });
-  expect(bothFailed(limit(), down)).toMatchObject({ retryAt: undefined, message: "limit" });
+  const unusable = new UnprocessableEntityException("Backup gave an answer that could not be used. Try again or choose another model.");
+  expect(bothFailed(aiProblem("Main", 429), unusable)).toMatchObject({
+    retryAt: undefined,
+    message: "Main says you have reached a limit. Backup gave an answer that could not be used. Try again later.",
+  });
+  expect(bothFailed(aiProblem("Main", 429), unusable)).toBeInstanceOf(AiLimitError);
 });

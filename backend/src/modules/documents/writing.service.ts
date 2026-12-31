@@ -1,5 +1,6 @@
 import { Inject, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
+import { AiLimitError } from "../ai/ai-problems.js";
 import { AiService } from "../ai/ai.service.js";
 import type { Profile } from "../cvs/dto/cv.dto.js";
 import { toPlainText } from "../cvs/latex/scan.js";
@@ -98,9 +99,18 @@ export class WritingService {
         previousItems: first.get(id)?.items,
         problem: results.get(id)?.problem,
       }));
-      const second = await ask(wrong, 'Return every part. "corrections" says what was wrong with your last answer.', corrections);
+      const second = await ask(
+        wrong,
+        'Return every part. "corrections" says what was wrong with your last answer.',
+        corrections,
+      ).catch((problem: unknown) => {
+        // At a limit, what the first answer got right is better than starting again later.
+        const usable = [...results.values()].some(({ part }) => part && part.changes.length > 0);
+        if (problem instanceof AiLimitError && usable) return null;
+        throw problem;
+      });
       for (const piece of wrong) {
-        const answer = second.get(piece.id);
+        const answer = second?.get(piece.id);
         const checked = answer && checkPart(piece, answer, known, terms);
         const before = results.get(piece.id)?.part;
         if (checked?.part && (!before || checked.part.warnings.length < before.warnings.length)) {
