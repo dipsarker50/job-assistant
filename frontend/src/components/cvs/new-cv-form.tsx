@@ -31,8 +31,8 @@ export function NewCvForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid content-start gap-4 rounded-lg border border-line bg-surface p-5">
-      <h2 className="font-semibold">Add a CV</h2>
+    <form onSubmit={submit} className="grid content-start gap-4 panel p-5">
+      <h2 className="heading">Add a CV</h2>
       <Field label="Name" value={name} maxLength={100} placeholder="Web developer CV" required onChange={(event) => setName(event.target.value)} />
       <Field label="LaTeX file (.tex)" type="file" accept=".tex" onChange={readFile} />
       <TextArea

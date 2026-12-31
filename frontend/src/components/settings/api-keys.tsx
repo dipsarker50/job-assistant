@@ -21,7 +21,7 @@ const providers: { id: Provider; name: string; use: string }[] = [
 
 export function ApiKeys({ credentials }: { credentials: Credential[] }) {
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-7">
       <p className="text-sm text-muted">You need Apify and any one of the AI providers.</p>
       {providers.map((provider) => (
         <ApiKeyForm
@@ -61,7 +61,7 @@ function ApiKeyForm({ provider, saved }: FormProps) {
   }
 
   return (
-    <form onSubmit={save} className="grid gap-2">
+    <form onSubmit={save} className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
       <Field
         label={`${provider.name} (${provider.use})`}
         name="secret"
@@ -70,8 +70,8 @@ function ApiKeyForm({ provider, saved }: FormProps) {
         placeholder={saved ? `Saved, ends in ${saved.lastFour}` : "Paste your key"}
         required
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={action.pending}>
+      <div className="flex items-center gap-2">
+        <Button type="submit" variant="secondary" disabled={action.pending}>
           {saved ? "Replace key" : "Save key"}
         </Button>
         {saved && (
@@ -79,6 +79,8 @@ function ApiKeyForm({ provider, saved }: FormProps) {
             Remove
           </Button>
         )}
+      </div>
+      <div className="col-span-full empty:hidden">
         <Notice error={action.error} success={action.success} />
       </div>
     </form>

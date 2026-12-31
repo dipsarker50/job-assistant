@@ -21,14 +21,14 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h1 className="text-xl font-semibold">Reset your password</h1>
+    <form onSubmit={submit} className="grid gap-5">
+      <h1 className="title">Reset your password</h1>
       <Notice error={action.error} success={action.success} />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Button type="submit" disabled={action.pending}>
         {action.pending ? "Sending…" : "Send reset link"}
       </Button>
-      <Link href="/login" className="text-sm text-brand underline">
+      <Link href="/login" className="text-sm link">
         Back to log in
       </Link>
     </form>

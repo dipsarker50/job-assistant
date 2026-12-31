@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/layout/page-motion";
 import { AiModel } from "@/components/settings/ai-model";
 import { ApiKeys } from "@/components/settings/api-keys";
 import { ChangePassword } from "@/components/settings/change-password";
@@ -16,8 +17,8 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">Settings</h1>
+    <PageMotion>
+      <h1 className="mb-6 title">Settings</h1>
       <Section
         title="API keys"
         description="Used only for your searches and CVs. Saved keys are encrypted and never shown again."
@@ -42,6 +43,6 @@ export default async function SettingsPage() {
       <Section title="Delete account" description="Removes your account, keys and settings.">
         <DeleteAccount />
       </Section>
-    </>
+    </PageMotion>
   );
 }

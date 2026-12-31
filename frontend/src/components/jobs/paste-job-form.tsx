@@ -35,7 +35,7 @@ export function PasteJobForm({ cvs }: { cvs: CvSummary[] }) {
         required
       />
       <CvSelect cvs={cvs} />
-      <Button type="submit" disabled={action.pending}>
+      <Button type="submit" className="justify-self-start" disabled={action.pending}>
         {action.pending ? "Reading…" : "Add job"}
       </Button>
       <Notice error={action.error} />

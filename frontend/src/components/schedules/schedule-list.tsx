@@ -34,7 +34,7 @@ export function ScheduleList({ schedules, cvs, timezone }: Props) {
       {ready.length === 0 ? (
         <p className="text-muted">
           Jobs are scored against your CV.{" "}
-          <Link href="/cvs" className="text-brand underline">
+          <Link href="/cvs" className="link">
             Add a CV and confirm its facts
           </Link>{" "}
           first.

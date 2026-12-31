@@ -5,7 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import type { SearchChoices } from "@/types";
 
-/** What to search for. Used by single and daily searches. */
+/** What to search for. Used by single and daily searches, as items of their grid. */
 export function SearchFields({ initial }: { initial?: SearchChoices }) {
   const [source, setSource] = useState<string>(initial?.source ?? "linkedin");
   const filters = initial?.filters;
@@ -19,7 +19,7 @@ export function SearchFields({ initial }: { initial?: SearchChoices }) {
       {source === "linkedin" ? (
         <Field label="Location" name="location" defaultValue={filters?.location ?? "Bangladesh"} maxLength={100} />
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <>
           <Select label="Type" name="jobType" defaultValue={filters?.jobType}>
             <option value="">Any</option>
             <option value="fulltime">Full-time</option>
@@ -33,18 +33,16 @@ export function SearchFields({ initial }: { initial?: SearchChoices }) {
             <option value="Mid">Mid</option>
             <option value="Top">Top</option>
           </Select>
-        </div>
+        </>
       )}
-      <div className="grid grid-cols-2 gap-3">
         <Select label="Posted in" name="postedWithinDays" defaultValue={filters?.postedWithinDays ?? 7}>
           <option value="1">Past day</option>
           <option value="7">Past week</option>
           <option value="30">Past month</option>
         </Select>
         <Field label="Most jobs" name="maxJobs" type="number" min={1} max={100} defaultValue={initial?.maxJobs ?? 25} required />
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="remote" defaultChecked={filters?.remote} className="accent-brand" />
+      <label className="flex min-h-11 items-center gap-2.5 self-end">
+        <input type="checkbox" name="remote" defaultChecked={filters?.remote}  />
         Remote jobs
       </label>
     </>

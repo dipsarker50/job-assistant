@@ -22,14 +22,16 @@ export function SearchProgress({ searches, waiting, note, failed }: Props) {
     });
 
   if (searches.length === 0 && waiting === 0 && failed === 0) return null;
+  const [latest, ...older] = searches;
   return (
-    <section className="text-sm">
+    <section aria-label="Recent searches" className="mt-4 grid gap-2">
       <RefreshWhile active={running || waiting > 0} />
-      <h2 className="font-semibold">Recent searches</h2>
-      <div aria-live="polite">
-        {waiting > 0 && <p className="mt-2">{note ? `${waiting} waiting. ${note}` : `Scoring ${waiting} more…`}</p>}
+      <div aria-live="polite" className="grid gap-2">
+        {waiting > 0 && (
+          <p className="font-medium">{note ? `${waiting} waiting. ${note}` : `Scoring ${waiting} more…`}</p>
+        )}
         {failed > 0 && (
-          <div className="mt-2 grid justify-items-start gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <p className="text-danger">{failed} could not be scored. Open one to see why.</p>
             <Button variant="secondary" disabled={action.pending} onClick={retry}>
               Try these again
@@ -37,20 +39,36 @@ export function SearchProgress({ searches, waiting, note, failed }: Props) {
             <Notice error={action.error} />
           </div>
         )}
-        <ul className="mt-2 divide-y divide-line">
-          {searches.map((search) => (
-            <li key={search.id} className="py-2">
-              <span className="break-words">
-                {search.keyword}, {sourceNames[search.source]}
-              </span>
-              <span className={`block ${search.status === "failed" ? "text-danger" : "text-muted"}`}>
-                {describeSearch(search)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {latest && (
+          <p>
+            <span className="text-muted">Last search:</span> <SearchLine search={latest} />
+          </p>
+        )}
       </div>
+      {older.length > 0 && (
+        <details>
+          <summary className="link w-fit cursor-pointer text-[0.9375rem]">Earlier searches</summary>
+          <ul className="mt-2 grid gap-1">
+            {older.map((search) => (
+              <li key={search.id}>
+                <SearchLine search={search} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
+  );
+}
+
+function SearchLine({ search }: { search: JobSearch }) {
+  return (
+    <>
+      <span className="font-medium break-words">
+        {search.keyword}, {sourceNames[search.source]}.
+      </span>{" "}
+      <span className={search.status === "failed" ? "text-danger" : "text-muted"}>{describeSearch(search)}</span>
+    </>
   );
 }
 

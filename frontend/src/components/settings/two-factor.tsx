@@ -51,14 +51,14 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
     return (
       <form onSubmit={confirmCode} className="grid gap-4">
         <p className="text-sm">1. Scan this with an authenticator app.</p>
-        <img src={setup.qrCode} alt="QR code for your authenticator app" width={180} height={180} />
+        <img className="rounded-control" src={setup.qrCode} alt="QR code for your authenticator app" width={180} height={180} />
         <p className="text-sm break-all">
           Or type this code: <code>{setup.secret}</code>
         </p>
         <p className="text-sm">
           2. Keep these backup codes somewhere safe. Each works once if you lose your phone.
         </p>
-        <ul className="grid grid-cols-2 gap-1 rounded-md border border-line bg-surface p-3 font-mono text-sm">
+        <ul className="grid grid-cols-2 gap-1 panel p-3 font-mono text-sm">
           {setup.backupCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}

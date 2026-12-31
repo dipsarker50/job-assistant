@@ -31,10 +31,10 @@ export function BlockChooser({ cv }: { cv: Cv }) {
   return (
     <div className="grid gap-6">
       <fieldset className="grid gap-2" disabled={action.pending}>
-        <legend className="mb-2 font-medium">Who picks the parts to change?</legend>
+        <legend className="mb-3 heading">Who picks the parts to change?</legend>
         {modes.map((mode) => (
           <label key={mode.id} className="flex gap-3">
-            <input type="radio" name="mode" className="mt-1 accent-brand" checked={cv.tailorMode === mode.id} onChange={() => saveMode(mode.id)} />
+            <input type="radio" name="mode" className="mt-1" checked={cv.tailorMode === mode.id} onChange={() => saveMode(mode.id)} />
             <span>
               {mode.name}
               <span className="block text-sm text-muted">{mode.hint}</span>
@@ -44,18 +44,18 @@ export function BlockChooser({ cv }: { cv: Cv }) {
       </fieldset>
 
       <fieldset className="grid gap-3" disabled={action.pending}>
-        <legend className="mb-2 font-medium">Parts that may change</legend>
+        <legend className="mb-3 heading">Parts that may change</legend>
         {cv.blocks.length === 0 && (
           <p className="text-sm text-muted">
             None were found. Select text in the LaTeX tab and press “Let AI change selected text”.
           </p>
         )}
         {cv.blocks.map((block) => (
-          <div key={block.id} className="flex gap-3 rounded-md border border-line bg-surface p-3">
+          <div key={block.id} className="flex gap-3 panel p-3">
             <label className="flex min-w-0 flex-1 gap-3">
               <input
                 type="checkbox"
-                className="mt-1 accent-brand"
+                className="mt-1"
                 checked={block.editable}
                 onChange={() =>
                   saveBlocks(block.editable ? editable.filter((id) => id !== block.id) : [...editable, block.id])
@@ -67,7 +67,7 @@ export function BlockChooser({ cv }: { cv: Cv }) {
               </span>
             </label>
             {block.origin === "custom" && (
-              <button type="button" className="self-start text-sm text-danger underline" onClick={() => saveBlocks(editable, [block.id])}>
+              <button type="button" className="self-start text-sm link text-danger" onClick={() => saveBlocks(editable, [block.id])}>
                 Remove
               </button>
             )}

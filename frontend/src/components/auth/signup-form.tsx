@@ -32,10 +32,10 @@ export function SignupForm() {
   if (sentTo) {
     return (
       <div className="grid gap-3">
-        <h1 className="text-xl font-semibold">Check your email</h1>
+        <h1 className="title">Check your email</h1>
         <p>
           If {sentTo} is new here, we sent it a confirmation link. Already have an account?{" "}
-          <Link href="/login" className="text-brand underline">
+          <Link href="/login" className="link">
             Log in
           </Link>
         </p>
@@ -44,8 +44,8 @@ export function SignupForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h1 className="text-xl font-semibold">Create an account</h1>
+    <form onSubmit={submit} className="grid gap-5">
+      <h1 className="title">Create an account</h1>
       <Notice error={action.error} />
       <Field label="Name" name="name" autoComplete="name" maxLength={100} required />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
@@ -64,7 +64,7 @@ export function SignupForm() {
       </Button>
       <p className="text-sm">
         Already have an account?{" "}
-        <Link href="/login" className="text-brand underline">
+        <Link href="/login" className="link">
           Log in
         </Link>
       </p>

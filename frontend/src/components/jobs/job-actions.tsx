@@ -25,13 +25,13 @@ export function JobActions({ job }: { job: Job }) {
           href={job.applyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="grid min-h-10 place-items-center rounded-md bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
+          className="press grid min-h-12 place-items-center rounded-control bg-action px-4 font-semibold text-on-action hover:bg-action-hover"
         >
           {applyByEmail ? "Apply by email" : "Open to apply"}
         </a>
       )}
       {job.jobUrl && job.jobUrl !== job.applyUrl && (
-        <a href={job.jobUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-brand underline">
+        <a href={job.jobUrl} target="_blank" rel="noopener noreferrer" className="link justify-self-start">
           Original job post
         </a>
       )}

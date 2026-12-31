@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { CvSelect } from "@/components/jobs/cv-select";
+import { Evidence } from "@/components/jobs/evidence";
 import { RefreshWhile } from "@/components/jobs/refresh-while";
-import { Score } from "@/components/jobs/score";
+import { MovingScore } from "@/components/jobs/moving-score";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { sendToBackend } from "@/lib/api";
@@ -29,13 +30,18 @@ export function ScoreCard({ job, cvs, threshold }: Props) {
   }
 
   return (
-    <section className="grid gap-4 rounded-lg border border-line bg-surface p-5 text-sm">
+    <section className="panel grid gap-5 p-5 sm:p-6">
       <RefreshWhile active={job.scoring === "pending"} />
-      <div className="flex items-center gap-3" aria-live="polite">
-        <Score job={job} threshold={threshold} />
+      <div className="flex items-center gap-4" aria-live="polite">
+        <MovingScore id={job.id} job={job} threshold={threshold} large />
         <div>
-          <h2 className="font-semibold">Match with your CV</h2>
+          <h2 className="heading">Match with your CV</h2>
           {job.cv && <p className="text-muted">{job.cv.name}</p>}
+          {job.score !== null && (
+            <p className="text-muted">
+              Your good match limit is {threshold}.
+            </p>
+          )}
         </div>
       </div>
       {job.scoring === "pending" ? (
@@ -43,18 +49,9 @@ export function ScoreCard({ job, cvs, threshold }: Props) {
       ) : (
         <Notice error={job.scoringError} />
       )}
-      {evaluation && (
-        <>
-          {evaluation.failedRequirement && (
-            <p className="text-danger">Missing a must-have: {evaluation.failedRequirement}</p>
-          )}
-          <p>{evaluation.summary}</p>
-          <Points title="What fits" points={evaluation.strengths} />
-          <Points title="What is missing" points={evaluation.gaps} />
-        </>
-      )}
+      {evaluation && <Evidence evaluation={evaluation} />}
       {ready.length > 0 && job.scoring !== "pending" && (
-        <form onSubmit={scoreAgain} className="grid gap-3 border-t border-line pt-4">
+        <form onSubmit={scoreAgain} className="flex flex-wrap items-end gap-3 border-t border-line pt-5">
           <CvSelect cvs={ready} defaultValue={job.cv?.id} />
           <Button type="submit" variant="secondary" disabled={action.pending}>
             Score again
@@ -63,21 +60,5 @@ export function ScoreCard({ job, cvs, threshold }: Props) {
         </form>
       )}
     </section>
-  );
-}
-
-function Points({ title, points }: { title: string; points: string[] }) {
-  if (points.length === 0) return null;
-  return (
-    <div>
-      <h3 className="font-medium">{title}</h3>
-      <ul className="mt-1 list-disc pl-5">
-        {points.map((point) => (
-          <li key={point} className="break-words">
-            {point}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

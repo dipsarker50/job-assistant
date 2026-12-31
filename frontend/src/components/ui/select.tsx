@@ -11,7 +11,7 @@ export function Select({ label, ...props }: Props) {
       </label>
       <select
         id={id}
-        className="min-h-10 w-full rounded-md border border-line bg-surface px-3 text-base focus:outline-2 focus:outline-brand"
+        className="control"
         {...props}
       />
     </div>

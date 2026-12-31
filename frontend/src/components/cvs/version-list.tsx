@@ -24,9 +24,9 @@ export function VersionList({ cv }: { cv: Cv }) {
     <div className="grid gap-3">
       <p className="text-sm text-muted">The newest 20 versions are kept.</p>
       <Notice error={action.error} success={action.success} />
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {cv.versions.map((version, index) => (
-          <li key={version.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+          <li key={version.id} className="flex flex-wrap items-center gap-3 p-4">
             <span className="font-medium">Version {version.number}</span>
             <time dateTime={version.createdAt} className="text-muted" suppressHydrationWarning>
               {new Date(version.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}

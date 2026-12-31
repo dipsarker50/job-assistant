@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageMotion } from "@/components/layout/page-motion";
 import { JobDocuments } from "@/components/documents/job-documents";
 import { JobActions } from "@/components/jobs/job-actions";
 import { JobNotes } from "@/components/jobs/job-notes";
@@ -27,35 +28,40 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   ].filter(([, value]) => value);
 
   return (
-    <>
-      <Link href="/jobs" className="text-sm text-brand underline">
+    <PageMotion>
+      <Link href="/jobs" transitionTypes={["nav-back"]} className="link">
         All jobs
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold break-words">{job.title}</h1>
-      <p className="mt-1 text-muted">
+      <h1 className="title mt-4 max-w-4xl break-words">{job.title}</h1>
+      <p className="mt-2 text-lg text-muted">
         {job.company}, {job.location}
       </p>
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0">
-          <JobDocuments job={job} cvs={cvs} documents={documents} userName={user.name} />
-          <dl className="mb-6 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-            {details.map(([name, value]) => (
-              <div key={name} className="contents">
-                <dt className="text-muted">{name}</dt>
-                <dd className="min-w-0 break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="leading-7 break-words whitespace-pre-wrap">
-            {job.description || "The website gave no description. Open the original post to read it."}
-          </p>
-        </div>
-        <aside className="grid content-start gap-6 max-lg:order-first">
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr]">
+        <div className="lg:col-start-2">
           <JobActions job={job} />
+        </div>
+        <div className="grid min-w-0 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ScoreCard job={job} cvs={cvs} threshold={settings.qualifyThreshold} />
+          <JobDocuments job={job} cvs={cvs} documents={documents} userName={user.name} />
+          <section>
+            <h2 className="heading">About the job</h2>
+            <dl className="my-5 grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]">
+              {details.map(([name, value]) => (
+                <div key={name} className="contents">
+                  <dt className="text-muted">{name}</dt>
+                  <dd className="min-w-0 break-words max-sm:mb-2">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="max-w-[68ch] leading-7 break-words whitespace-pre-wrap">
+              {job.description || "The website gave no description. Open the original post to read it."}
+            </p>
+          </section>
+        </div>
+        <div className="lg:col-start-2">
           <JobNotes job={job} />
-        </aside>
+        </div>
       </div>
-    </>
+    </PageMotion>
   );
 }

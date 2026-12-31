@@ -12,7 +12,7 @@ export function TextArea({ label, hint, className = "", ...props }: Props) {
       <textarea
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`w-full rounded-md border border-line bg-surface p-3 focus:outline-2 focus:outline-brand ${className}`}
+        className={`control p-3 ${className}`}
         {...props}
       />
       {hint && (

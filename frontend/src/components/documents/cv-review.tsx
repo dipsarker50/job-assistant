@@ -56,11 +56,11 @@ type PartProps = { part: CvPart; accepted: boolean; onToggle: () => void };
 
 function PartCard({ part, accepted, onToggle }: PartProps) {
   return (
-    <article className="grid gap-3 rounded-lg border border-line bg-surface p-4 text-sm">
+    <article className="panel grid gap-4 p-5">
       <label className="flex gap-3">
-        <input type="checkbox" className="mt-1 accent-brand" checked={accepted} onChange={onToggle} />
+        <input type="checkbox" className="mt-1" checked={accepted} onChange={onToggle} />
         <span className="min-w-0">
-          <span className="font-medium break-words">{part.label}</span>
+          <span className="font-semibold break-words">{part.label}</span>
           {part.reason && <span className="block break-words text-muted">{part.reason}</span>}
         </span>
       </label>
@@ -70,14 +70,14 @@ function PartCard({ part, accepted, onToggle }: PartProps) {
         </p>
       )}
       {part.changes.map((change) => (
-        <div key={change.start} className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
-          <div className="min-w-0">
-            <h3 className="text-muted">Original</h3>
-            <p className="break-words">{change.before}</p>
+        <div key={change.start} className="grid gap-px overflow-hidden rounded-control bg-line sm:grid-cols-2">
+          <div className="min-w-0 bg-page p-4 text-muted">
+            <h3 className="font-semibold">Original</h3>
+            <p className="mt-1 break-words">{change.before}</p>
           </div>
-          <div className="min-w-0">
-            <h3 className="text-muted">New</h3>
-            <p className="break-words">{change.after}</p>
+          <div className={`min-w-0 bg-page p-4 ${accepted ? "" : "text-muted line-through"}`}>
+            <h3 className="font-semibold">New</h3>
+            <p className="mt-1 break-words">{change.after}</p>
           </div>
         </div>
       ))}

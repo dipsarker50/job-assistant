@@ -70,7 +70,7 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
       {profile && (
         <>
           {profile.experience.map((job, index) => (
-            <fieldset key={index} className="grid gap-3 rounded-md border border-line bg-surface p-4">
+            <fieldset key={index} className="grid gap-3 panel p-4">
               <legend className="px-1 text-sm font-medium">Job {index + 1}</legend>
               <Field label="Job title" value={job.title} onChange={(e) => changeJob(index, { title: e.target.value })} />
               <Field label="Employer" value={job.organization} onChange={(e) => changeJob(index, { organization: e.target.value })} />
@@ -78,7 +78,7 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
               <Lines label="What you did" value={job.facts} onChange={(facts) => changeJob(index, { facts })} />
               <button
                 type="button"
-                className="justify-self-start text-sm text-danger underline"
+                className="justify-self-start text-sm link text-danger"
                 onClick={() => change({ experience: profile.experience.filter((_, i) => i !== index) })}
               >
                 Remove this job

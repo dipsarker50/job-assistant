@@ -8,6 +8,7 @@ import { LetterForm } from "@/components/documents/letter-form";
 import { RefreshWhile } from "@/components/jobs/refresh-while";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { Reveal } from "@/components/ui/reveal";
 import { sendToBackend } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import type { CvSummary, DocumentSummary, Job } from "@/types";
@@ -38,13 +39,13 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
   }
 
   return (
-    <section className="mb-8 grid gap-4 rounded-lg border border-line bg-surface p-5">
+    <section className="panel grid gap-4 p-5 sm:p-6">
       <RefreshWhile active={documents.some((item) => item.status === "pending")} />
-      <h2 className="font-semibold">Documents for this job</h2>
+      <h2 className="heading">Documents for this job</h2>
       {ready.length === 0 && (
         <p className="text-sm text-muted">
           To create a CV or letter,{" "}
-          <Link href="/cvs" className="text-brand underline">
+          <Link href="/cvs" className="link">
             add a CV and confirm its facts
           </Link>{" "}
           first.
@@ -66,7 +67,7 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
         >
           Write cover letter
         </Button>
-        <label className="grid min-h-10 cursor-pointer place-items-center rounded-md border border-line px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-brand hover:bg-page">
+        <label className="press grid min-h-11 place-items-center rounded-control border border-edge px-4 text-[0.9375rem] font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink hover:bg-sunken">
           {action.pending ? "Working…" : "Upload a file"}
           <input
             type="file"
@@ -78,8 +79,18 @@ export function JobDocuments({ job, cvs, documents, userName }: Props) {
         </label>
       </div>
       <Notice error={action.error} />
-      {open === "cv" && <CvForm job={job} cvs={ready} onStarted={started} />}
-      {open === "letter" && <LetterForm job={job} cvs={ready} userName={userName} onStarted={started} />}
+      <div className="-mt-4">
+        <Reveal open={open === "cv"}>
+          <div className="pt-4">
+            <CvForm job={job} cvs={ready} onStarted={started} />
+          </div>
+        </Reveal>
+        <Reveal open={open === "letter"}>
+          <div className="pt-4">
+            <LetterForm job={job} cvs={ready} userName={userName} onStarted={started} />
+          </div>
+        </Reveal>
+      </div>
       {documents.length > 0 && (
         <ul className="divide-y divide-line border-t border-line" aria-live="polite">
           {documents.map((item) => (
@@ -112,7 +123,7 @@ function DocumentRow({ item }: { item: DocumentSummary }) {
     });
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
       <span className="min-w-0 flex-1 basis-48">
         <span className="font-medium break-words">{item.name}</span>
         {state && <span className="block text-muted">{state}</span>}
@@ -120,12 +131,12 @@ function DocumentRow({ item }: { item: DocumentSummary }) {
         <Notice error={action.error} />
       </span>
       {item.kind !== "upload" && item.status === "ready" && (
-        <Link href={`/documents/${item.id}`} className="text-brand underline">
+        <Link href={`/documents/${item.id}`} transitionTypes={["nav-forward"]} className="link">
           {item.approvedAt ? "Open" : "Review"}
         </Link>
       )}
       {item.kind === "upload" && (
-        <a href={file} className="text-brand underline">
+        <a href={file} className="link">
           Download
         </a>
       )}
@@ -133,7 +144,7 @@ function DocumentRow({ item }: { item: DocumentSummary }) {
         <button
           type="button"
           disabled={action.pending}
-          className="text-danger underline"
+          className="link text-danger"
           onClick={() => (confirming ? remove() : setConfirming(true))}
           onBlur={() => setConfirming(false)}
         >

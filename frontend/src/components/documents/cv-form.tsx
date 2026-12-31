@@ -72,11 +72,11 @@ export function CvForm({ job, cvs, onStarted }: Props) {
       <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
         <legend className="mb-2 font-medium">Who picks the parts to change?</legend>
         <label className="flex gap-2">
-          <input type="radio" className="accent-brand" checked={mode === "manual"} onChange={() => setMode("manual")} />
+          <input type="radio"  checked={mode === "manual"} onChange={() => setMode("manual")} />
           I choose
         </label>
         <label className="flex gap-2">
-          <input type="radio" className="accent-brand" checked={mode === "auto"} onChange={() => setMode("auto")} />
+          <input type="radio"  checked={mode === "auto"} onChange={() => setMode("auto")} />
           AI chooses from the ticked parts
         </label>
       </fieldset>
@@ -86,7 +86,7 @@ export function CvForm({ job, cvs, onStarted }: Props) {
         {blocks?.length === 0 && (
           <p className="text-muted">
             None were found.{" "}
-            <Link href={`/cvs/${cvId}`} className="text-brand underline">
+            <Link href={`/cvs/${cvId}`} className="link">
               Choose them in your CV
             </Link>
           </p>
@@ -95,7 +95,7 @@ export function CvForm({ job, cvs, onStarted }: Props) {
           <label key={block.id} className="flex gap-2">
             <input
               type="checkbox"
-              className="accent-brand"
+              
               checked={block.editable}
               onChange={() => toggle(block.id)}
             />

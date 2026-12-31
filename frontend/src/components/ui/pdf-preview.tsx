@@ -5,10 +5,10 @@ export function PdfPreview({ title, src }: { title: string; src: string }) {
         key={src}
         title={title}
         src={`${src}#navpanes=0&view=FitH`}
-        className="h-[80vh] w-full rounded-md border border-line bg-surface"
+        className="panel h-[80vh] w-full"
       />
       {/* Many phones cannot show a PDF inside a page. */}
-      <a href={src} target="_blank" className="mt-2 inline-block text-sm text-brand underline">
+      <a href={src} target="_blank" className="mt-2 inline-block text-sm link">
         Open PDF
       </a>
     </>

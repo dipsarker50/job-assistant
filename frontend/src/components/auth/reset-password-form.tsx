@@ -20,8 +20,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h1 className="text-xl font-semibold">Choose a new password</h1>
+    <form onSubmit={submit} className="grid gap-5">
+      <h1 className="title">Choose a new password</h1>
       <Notice error={action.error} />
       <Field
         label="New password"

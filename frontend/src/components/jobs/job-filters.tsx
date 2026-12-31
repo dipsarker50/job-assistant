@@ -1,7 +1,8 @@
-import Link from "next/link";
+import { StatusViews } from "@/components/jobs/status-views";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import type { JobCounts } from "@/types";
 
 const views = {
   open: "Not applied",
@@ -16,25 +17,22 @@ const views = {
 };
 
 /** Filters live in the page address, so they work with the back button and bookmarks. */
-export function JobFilters({ query }: { query: Record<string, string> }) {
+export function JobFilters({ query, counts }: { query: Record<string, string>; counts: JobCounts }) {
   const current = query.view ?? "open";
+  const links = Object.entries(views).map(([view, name]) => ({
+    view,
+    name,
+    count: view in counts ? counts[view as keyof JobCounts] : 0,
+    href: `/jobs?${new URLSearchParams({ ...query, view, page: "1" })}`,
+  }));
   return (
-    <>
-      <nav aria-label="Filter by status" className="mt-4 flex flex-wrap gap-x-5 border-b border-line text-sm">
-        {Object.entries(views).map(([view, name]) => (
-          <Link
-            key={view}
-            href={`/jobs?${new URLSearchParams({ ...query, view, page: "1" })}`}
-            aria-current={view === current ? "page" : undefined}
-            className={`-mb-px border-b-2 py-2.5 font-medium ${view === current ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}
-          >
-            {name}
-          </Link>
-        ))}
-      </nav>
-      <form action="/jobs" className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_9rem_9rem_auto]">
+    <div className="my-6 grid gap-4">
+      <StatusViews views={links} current={current} />
+      <form action="/jobs" className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem_auto]">
         <input type="hidden" name="view" value={current} />
-        <Field label="Title, company or place" name="search" type="search" maxLength={100} defaultValue={query.search} />
+        <div className="max-sm:col-span-2">
+          <Field label="Title, company or place" name="search" type="search" maxLength={100} defaultValue={query.search} />
+        </div>
         <Select label="Website" name="source" defaultValue={query.source ?? ""}>
           <option value="">All</option>
           <option value="linkedin">LinkedIn</option>
@@ -45,10 +43,10 @@ export function JobFilters({ query }: { query: Record<string, string> }) {
           <option value="score">Best match</option>
           <option value="newest">Newest</option>
         </Select>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" className="max-sm:col-span-2">
           Filter
         </Button>
       </form>
-    </>
+    </div>
   );
 }

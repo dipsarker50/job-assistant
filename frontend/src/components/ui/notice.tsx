@@ -2,14 +2,14 @@
 export function Notice({ error, success }: { error?: string | null; success?: string | null }) {
   if (error) {
     return (
-      <p role="alert" className="text-sm text-danger">
+      <p role="alert" className="settle text-sm font-medium text-danger">
         {error}
       </p>
     );
   }
   if (success) {
     return (
-      <p role="status" className="text-sm text-brand">
+      <p role="status" className="settle text-sm font-medium text-good">
         {success}
       </p>
     );

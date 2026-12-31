@@ -27,7 +27,7 @@ export function CvActions({ cv }: { cv: Cv }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <h1 className="mr-auto min-w-0 text-2xl font-semibold break-words">{cv.name}</h1>
+      <h1 className="mr-auto min-w-0 title break-words">{cv.name}</h1>
       <Notice error={action.error} />
       {cv.isDefault ? (
         <span className="text-sm text-muted">Default CV</span>

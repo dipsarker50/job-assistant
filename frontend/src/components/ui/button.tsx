@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 
 const styles = {
-  primary: "bg-brand text-white hover:bg-brand-dark",
-  secondary: "border border-line bg-surface hover:bg-page",
-  danger: "border border-danger bg-surface text-danger hover:bg-danger hover:text-white",
+  primary: "bg-action text-on-action hover:bg-action-hover",
+  secondary: "border border-edge bg-surface hover:bg-sunken",
+  danger: "border border-danger bg-surface text-danger hover:bg-danger hover:text-surface",
 };
 
 type Props = ComponentProps<"button"> & { variant?: keyof typeof styles };
@@ -11,7 +11,7 @@ type Props = ComponentProps<"button"> & { variant?: keyof typeof styles };
 export function Button({ variant = "primary", className = "", ...props }: Props) {
   return (
     <button
-      className={`min-h-10 shrink-0 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
+      className={`press min-h-11 shrink-0 whitespace-nowrap rounded-control px-4 text-[0.9375rem] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
       {...props}
     />
   );

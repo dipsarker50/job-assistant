@@ -1,17 +1,362 @@
 @import "tailwindcss";
 
+/* Each colour holds its light and dark value. Yellow is only for good matches. */
 @theme {
-  --color-page: #f5f6f3;
-  --color-surface: #ffffff;
-  --color-ink: #1c2420;
-  --color-muted: #5b665f;
-  --color-line: #d9ded8;
-  --color-brand: #14624a;
-  --color-brand-dark: #0e4a38;
-  --color-danger: #a92f23;
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --color-page: light-dark(#edf0ef, #101615);
+  --color-surface: light-dark(#ffffff, #1a2221);
+  --color-sunken: light-dark(#e0e5e3, #0a0f0e);
+  --color-ink: light-dark(#16201e, #e8eeeb);
+  --color-muted: light-dark(#53605c, #a3b0ac);
+  --color-line: light-dark(#d2d9d6, #303b39);
+  --color-edge: light-dark(#7b8884, #6f7e7a);
+  --color-action: light-dark(#16201e, #e8eeeb);
+  --color-action-hover: light-dark(#364642, #ffffff);
+  --color-on-action: light-dark(#ffffff, #101615);
+  --color-mark: light-dark(#ffcb2e, #f7c42c);
+  --color-on-mark: #1d1a0c;
+  --color-good: light-dark(#1c6646, #8ad5ab);
+  --color-danger: light-dark(#ae251c, #ff9d8f);
+  --radius-panel: 0.875rem;
+  --radius-control: 0.5rem;
+}
+
+/* Springs, sampled from the equation of a damped spring. The first settles, the second passes its target by 2%. */
+:root {
+  color-scheme: light dark;
+  --spring: linear(0, 0.075, 0.227, 0.39, 0.536, 0.656, 0.75, 0.821, 0.873, 0.911, 0.938, 0.957, 0.971, 0.98, 0.986, 0.991, 0.994, 0.996, 0.997, 0.998, 1);
+  --spring-lively: linear(0, 0.063, 0.203, 0.37, 0.533, 0.674, 0.787, 0.873, 0.934, 0.975, 0.999, 1.013, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.006, 1.004, 1.002, 1.001, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-ink);
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+@utility panel {
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+@utility title {
+  font-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+  font-weight: 640;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@utility heading {
+  font-size: 1.125rem;
+  font-weight: 640;
+  line-height: 1.3;
+}
+@utility link {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-edge);
+  text-underline-offset: 0.2em;
+  &:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+  }
+}
+@utility control {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+  &::placeholder {
+    color: var(--color-muted);
+  }
+}
+/* One choice in a row of views. The chosen one is filled. */
+@utility choice {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  cursor: pointer;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: var(--radius-control);
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    scale 0.4s var(--spring);
+  &:active {
+    scale: 0.96;
+    transition-duration: 0.2s, 0.2s, 0.1s;
+  }
+  &:hover {
+    color: var(--color-ink);
+    background: var(--color-sunken);
+  }
+  &[aria-selected="true"],
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    color: var(--color-on-action);
+    background: var(--color-action);
+  }
+}
+@utility switch {
+  appearance: none;
+  position: relative;
+  width: 2.75rem !important;
+  height: 1.625rem !important;
+  border-radius: 1rem;
+  border: 1px solid var(--color-edge);
+  background: var(--color-sunken);
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0.25rem;
+    width: 1rem;
+    border-radius: 1rem;
+    background: var(--color-muted);
+    transition:
+      translate 0.4s var(--spring-lively),
+      width 0.3s var(--spring),
+      background-color 0.25s;
+  }
+  &:active::before {
+    width: 1.25rem;
+  }
+
+  &:checked {
+    background: var(--color-action);
+    border-color: var(--color-action);
+  }
+  &:checked::before {
+    background: var(--color-on-action);
+    translate: 1.125rem 0;
+  }
+  &:checked:active::before {
+    translate: 0.875rem 0;
+  }
+}
+
+/* Gives way under the finger at once, and springs back when released. */
+@utility press {
+  cursor: pointer;
+  transition:
+    scale 0.4s var(--spring-lively),
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+  &:active:not(:disabled) {
+    scale: 0.97;
+    transition-duration: 0.1s, 0.2s, 0.2s, 0.2s;
+  }
+}
+
+/* Moves behind the chosen item of a row or column (see thumb.tsx). */
+@utility thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  opacity: 0;
+  &[data-ready] {
+    transition:
+      translate 0.5s var(--spring),
+      width 0.5s var(--spring),
+      height 0.5s var(--spring),
+      opacity 0.2s;
+  }
+}
+[data-thumb] > .choice:is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) {
+  background: none;
+}
+
+/* Opens and closes to the height of what is inside (see reveal.tsx). */
+@utility reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.5s var(--spring),
+    opacity 0.25s;
+  & > * {
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+  &[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  @starting-style {
+    &[data-open] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+}
+
+/* New content settles into place. */
+@utility settle {
+  animation: settle 0.5s var(--spring);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* The match scale: the yellow part grows, then the dots rise from left to right. */
+@utility scale-zone {
+  transform-origin: bottom;
+  animation: grow 0.6s var(--spring) backwards;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@utility scale-dot {
+  animation: rise 0.6s var(--spring-lively) backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.4);
+  }
+}
+@utility scale-label {
+  display: none;
+  opacity: 0;
+  scale: 0.9;
+  translate: 0 4px;
+  transition:
+    opacity 0.15s,
+    scale 0.4s var(--spring-lively),
+    translate 0.4s var(--spring-lively),
+    display 0.15s allow-discrete;
+  :is(.group:hover, .group:focus-within) > & {
+    display: block;
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    :is(.group:hover, .group:focus-within) > & {
+      opacity: 0;
+      scale: 0.9;
+      translate: 0 4px;
+    }
+  }
+}
+
+/* Moving between pages. Clicks always reach the new page, also while it moves. */
+::view-transition {
+  pointer-events: none;
+}
+html:not([data-fading])::view-transition-old(root) {
+  display: none;
+}
+html:not([data-fading])::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(site-nav) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(site-nav) {
+  display: none;
+}
+::view-transition-new(site-nav) {
+  animation: none;
+}
+::view-transition-old(.page),
+::view-transition-old(.forward),
+::view-transition-old(.back) {
+  animation: page-out 0.08s linear both;
+}
+::view-transition-new(.page) {
+  --from: 0 10px;
+  animation:
+    page-in 0.5s var(--spring) both,
+    page-show 0.18s 0.06s ease-out both;
+}
+::view-transition-new(.forward) {
+  --from: 28px 0;
+  animation:
+    page-in 0.5s var(--spring) both,
+    page-show 0.18s 0.06s ease-out both;
+}
+::view-transition-new(.back) {
+  --from: -28px 0;
+  animation:
+    page-in 0.5s var(--spring) both,
+    page-show 0.18s 0.06s ease-out both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    translate: var(--from);
+  }
+}
+/* Waits until the old page is almost gone, so their words never overlap. */
+@keyframes page-show {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-group(.morph) {
+  z-index: 5;
+  animation-duration: 0.5s;
+  animation-timing-function: var(--spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }

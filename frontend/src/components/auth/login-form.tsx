@@ -38,8 +38,8 @@ export function LoginForm({ message, error }: { message: string | null; error: s
   if (step === "code") return <TwoFactorForm />;
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h1 className="text-xl font-semibold">Log in</h1>
+    <form onSubmit={submit} className="grid gap-5">
+      <h1 className="title">Log in</h1>
       <Notice error={login.error ?? error} success={message} />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Field
@@ -73,11 +73,11 @@ export function LoginForm({ message, error }: { message: string | null; error: s
         </Button>
       )}
       <Notice error={resend.error} success={resend.success} />
-      <p className="flex justify-between text-sm">
-        <Link href="/signup" className="text-brand underline">
+      <p className="flex flex-wrap justify-between gap-x-4 gap-y-2">
+        <Link href="/signup" className="link">
           Create an account
         </Link>
-        <Link href="/forgot-password" className="text-brand underline">
+        <Link href="/forgot-password" className="link">
           Forgot password?
         </Link>
       </p>
