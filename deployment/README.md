@@ -17,6 +17,33 @@ Then, from this folder:
 - Website: http://localhost:3000
 - Test mailbox: http://localhost:8025. It catches all email until you set up real emails.
 
+## The server
+https://jobassistant.dipsarker.dev runs on a server. It gets finished images and the files
+`compose.yaml`, `caddy/`, `postgres/` and `server/`. The test mailbox (`compose.local.yaml`),
+the tests and the source code stay on your own computer.
+
+- **Settings:** `.env.server` on your own computer. See `.env.server.example`.
+- **Update after a change:** `./scripts/deploy.sh`. It builds here, sends what changed, saves
+  the server's database and restarts. Add `--with-latex` after a change in `latex/`.
+- **nginx** on the server handles https and passes visitors on. Its file is `server/nginx.conf`.
+
+On the server, in `~/projects/job-assistant` (docker needs `sudo` there):
+
+| Task | Command |
+|---|---|
+| State | `sudo docker compose ps` |
+| Logs | `sudo docker compose logs -f backend worker` |
+| Save the database now | `./server/backup.sh` |
+| Go back to the last version of a part | `sudo docker tag job-portal-backend:previous job-portal-backend:latest && sudo docker compose up -d --no-build --wait` |
+
+Backups are made every night in `~/backups/job-assistant` and kept for 14 days. To restore one,
+which **replaces all current data**:
+
+    sudo docker compose stop backend worker
+    sudo docker compose exec -T postgres pg_restore -U portal_owner -d portal --clean --if-exists \
+      --single-transaction --exit-on-error < ~/backups/job-assistant/FILE.dump
+    sudo docker compose start backend worker
+
 ## Daily searches
 The `worker` starts them, so Docker must be running. If the computer was off at the chosen
 time, each missed search runs once when it is back and has internet.
@@ -48,4 +75,4 @@ CVs, letters and uploads are stored in the database, up to 50 MB for each user.
 
 ## Take care
 `docker compose down -v` deletes the database. Keep a private copy of `.env`:
-without `CREDENTIALS_KEY`, saved API keys cannot be read.
+without `CREDENTIALS_KEY`, saved API keys cannot be read. The same is true for `.env.server`.

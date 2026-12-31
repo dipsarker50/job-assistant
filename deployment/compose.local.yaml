@@ -1,0 +1,16 @@
+# Only for your own computer and the tests, never for the server.
+services:
+  # Catches all email until SMTP_USER is filled in in .env.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    ports: ["127.0.0.1:${MAIL_PORT:-8025}:8025"]
+    networks: [web]
+    mem_limit: 128m

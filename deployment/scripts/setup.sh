@@ -8,6 +8,8 @@ mail_port="${3:-8025}"
 if [ -e "$file" ]; then echo "$file already exists, nothing changed"; exit 0; fi
 umask 077
 cat > "$file" <<EOF
+# Adds the test mailbox. Not on the server.
+COMPOSE_FILE=compose.yaml:compose.local.yaml
 APP_ORIGIN=http://localhost:$web_port
 WEB_PORT=$web_port
 MAIL_PORT=$mail_port

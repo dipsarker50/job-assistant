@@ -7,7 +7,7 @@ work="$(mktemp -d)"
 env_file="$work/env"
 ./scripts/setup.sh "$env_file" 3100 8125 >/dev/null
 export COMPOSE_PROJECT_NAME=job-portal-test
-compose() { docker compose -f compose.yaml -f test/compose.test.yaml --env-file "$env_file" "$@"; }
+compose() { docker compose -f compose.yaml -f compose.local.yaml -f test/compose.test.yaml --env-file "$env_file" "$@"; }
 cleanup() { compose down -v --rmi local --remove-orphans >/dev/null 2>&1 || true; rm -r "$work"; }
 trap cleanup EXIT
 ./scripts/check-space.sh
@@ -32,6 +32,8 @@ wait "$cvs" || failed=1
 pnpm exec vitest run test/cv-search.test.ts || failed=1
 pnpm exec vitest run test/documents.test.ts || failed=1
 pnpm exec vitest run test/schedules.test.ts || failed=1
+# The same images as on the server: behind nginx, without test parts.
+(cd ../deployment && ./test/server-check.sh) || failed=1
 # Optional extra check against the same copy, such as a browser walkthrough.
 if [ -n "${ALSO_RUN:-}" ]; then sh -c "$ALSO_RUN" || failed=1; fi
 exit "$failed"

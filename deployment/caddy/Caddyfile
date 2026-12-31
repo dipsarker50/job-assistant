@@ -1,6 +1,12 @@
 {
 	admin off
 	auto_https off
+	servers {
+		# On a server, nginx stands in front and passes on the visitor's address.
+		# Without TRUSTED_PROXIES, nobody is believed.
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
 }
 
 :8080 {
@@ -14,14 +20,17 @@
 		max_size 1MB
 	}
 
-	# Caddy replaces X-Forwarded-For with the real visitor address,
-	# which the login limits depend on.
+	# The login limits depend on the real visitor address.
 	handle /api/* {
-		reverse_proxy backend:4000
+		reverse_proxy backend:4000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	handle {
 		header X-Frame-Options DENY
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	header {

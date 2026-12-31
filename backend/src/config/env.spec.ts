@@ -50,3 +50,27 @@ describe("email settings", () => {
     expect(() => loadEnv({ ...base, SMTP_PORT: "mail" })).toThrow("SMTP_PORT");
   });
 });
+
+describe("on a server", () => {
+  const server = {
+    ...base,
+    APP_ORIGIN: "https://jobs.example.com",
+    SMTP_USER: "me@example.com",
+    SMTP_PASSWORD: "abcd",
+  };
+
+  it("starts with a real email account", () => {
+    expect(loadEnv(server)).toMatchObject({ SMTP_HOST: "smtp.gmail.com" });
+  });
+
+  it("does not start without one", () => {
+    expect(() => loadEnv({ ...server, SMTP_USER: "", SMTP_PASSWORD: "" })).toThrow(
+      /SMTP_USER[^]*SMTP_PASSWORD/,
+    );
+  });
+
+  it.each(["AI_TEST_URL", "APIFY_TEST_URL", "HIMALAYAS_TEST_URL"])("does not start with %s", (name) => {
+    expect(() => loadEnv({ ...server, [name]: "http://fake:9000" })).toThrow(name);
+    expect(() => loadEnv({ ...base, [name]: "http://fake:9000" })).not.toThrow();
+  });
+});

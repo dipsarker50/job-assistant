@@ -5,6 +5,7 @@ data/
 .env
 .env.*
 !.env.example
+!.env.server.example
 # Builds and dependencies
 node_modules/
 dist/

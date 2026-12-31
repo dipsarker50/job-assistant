@@ -39,7 +39,18 @@ const settings = z.object({
   MAIL_FROM: optional,
 });
 
-const envSchema = settings.transform((env) => {
+/** On the internet, a missing email account or a leftover test setting must stop the start. */
+const safeSettings = settings.superRefine((env, context) => {
+  if (!env.APP_ORIGIN.startsWith("https://")) return;
+  for (const name of ["SMTP_USER", "SMTP_PASSWORD"] as const) {
+    if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is needed on a server" });
+  }
+  for (const name of ["AI_TEST_URL", "APIFY_TEST_URL", "HIMALAYAS_TEST_URL"] as const) {
+    if (env[name]) context.addIssue({ code: "custom", path: [name], message: "is only for tests" });
+  }
+});
+
+const envSchema = safeSettings.transform((env) => {
   const user = env.SMTP_USER;
   const host = env.SMTP_HOST ?? (user ? "smtp.gmail.com" : "mailpit");
   return {
