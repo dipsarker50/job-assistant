@@ -32,6 +32,12 @@ An email that cannot be sent is tried again every 15 minutes, for up to two days
 
 To go back to the test mailbox, empty both lines and run the same command.
 
+## Contact details on the landing page
+Visitors who are not logged in see the landing page. Its "Connect with us" part shows
+`CONTACT_EMAIL`, `CONTACT_GITHUB`, `CONTACT_LINKEDIN` and `CONTACT_FACEBOOK` from `.env`.
+Everyone can see them. Links must start with `https://`. Empty or wrong ones are not shown.
+After a change, run `docker compose up -d --wait`.
+
 ## The CV compiler
 `latex/` compiles CVs from strangers, so it has no internet, secrets or shared folders.
 Packages and fonts are downloaded while the image is built. If a CV needs one that is

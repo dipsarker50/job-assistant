@@ -1,6 +1,10 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-/** Only scripts carrying this request's one-time code may run (blocks injected scripts). */
+/**
+ * Visitors who are not logged in see the landing page at "/".
+ * Only scripts carrying this request's one-time code may run (blocks injected scripts).
+ */
 export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const devOnly = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
@@ -17,7 +21,12 @@ export function proxy(request: NextRequest) {
 
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", policy);
-  const response = NextResponse.next({ request: { headers } });
+  const landing = request.nextUrl.clone();
+  landing.pathname = "/welcome";
+  const isVisitor = request.nextUrl.pathname === "/" && !getSessionCookie(request);
+  const response = isVisitor
+    ? NextResponse.rewrite(landing, { request: { headers } })
+    : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
   return response;
 }

@@ -22,7 +22,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main className="grid content-center px-5 py-10 wide:px-[16%]">
         <div className="w-full max-w-100">
           <div className="mb-8">
-            <Logo />
+            {/* A full page load, because "/" is a different page after login. */}
+            <a href="/" className="block w-fit">
+              <Logo />
+            </a>
           </div>
           {children}
         </div>

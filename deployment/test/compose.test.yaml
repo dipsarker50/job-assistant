@@ -5,6 +5,11 @@ x-fakes: &fakes
   HIMALAYAS_TEST_URL: http://fake-services:9000/himalayas
 
 services:
+  frontend:
+    environment:
+      CONTACT_EMAIL: hello@example.com
+      CONTACT_GITHUB: https://github.com/example
+      CONTACT_FACEBOOK: "javascript:alert(1)" # Must not be shown.
   backend:
     environment: *fakes
   worker:

@@ -26,5 +26,12 @@ SMTP_PASSWORD=''
 # SMTP_HOST=
 # SMTP_PORT=465
 # MAIL_FROM=
+
+# "Connect with us" on the landing page. Everyone can see these. Empty ones are not shown.
+# Links must start with https://
+CONTACT_EMAIL=''
+CONTACT_GITHUB=''
+CONTACT_LINKEDIN=''
+CONTACT_FACEBOOK=''
 EOF
 echo "Created $file"

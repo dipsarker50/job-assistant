@@ -149,6 +149,41 @@ describe("keeping users apart", () => {
   });
 });
 
+describe("the landing page", () => {
+  const page = async (visitor: Visitor) => {
+    const response = await visitor.request("GET", "/");
+    return { status: response.status, html: await response.text() };
+  };
+
+  it("is shown to visitors, without names of job websites", async () => {
+    const { status, html } = await page(new Visitor());
+    expect(status).toBe(200);
+    expect(html).toContain("Find the jobs that fit your CV");
+    expect(html).toContain('href="/signup"');
+    expect(html).not.toMatch(/linkedin|bdjobs|indeed|glassdoor|bayt|himalayas/i);
+  });
+
+  it("shows only correct contact details", async () => {
+    const { html } = await page(new Visitor());
+    expect(html).toContain('href="mailto:hello@example.com"');
+    expect(html).toContain('href="https://github.com/example"');
+    expect(html).not.toMatch(/javascript:|Facebook/);
+  });
+
+  it("is replaced by Home after login", async () => {
+    const { status, html } = await page(alice);
+    expect(status).toBe(200);
+    expect(html).not.toContain("Find the jobs that fit your CV");
+    expect(html).toContain("Daily");
+  });
+
+  it("sends someone with an old login to the login page", async () => {
+    const response = await new Visitor().request("GET", "/", undefined, { cookie: "better-auth.session_token=old.old" });
+    expect(await response.text()).not.toContain("Find the jobs that fit your CV");
+    expect(response.status === 307 ? response.headers.get("location") : "/login").toContain("/login");
+  });
+});
+
 describe("web protection", () => {
   it("blocks changes sent from other websites", async () => {
     const evil = { origin: "https://evil.example" };

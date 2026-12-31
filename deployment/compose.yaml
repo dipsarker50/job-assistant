@@ -32,6 +32,10 @@ services:
     build: ../frontend
     environment:
       BACKEND_URL: http://backend:4000
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      CONTACT_GITHUB: ${CONTACT_GITHUB:-}
+      CONTACT_LINKEDIN: ${CONTACT_LINKEDIN:-}
+      CONTACT_FACEBOOK: ${CONTACT_FACEBOOK:-}
     tmpfs: [/tmp, /app/.next/cache]
     networks: [web]
     healthcheck:
