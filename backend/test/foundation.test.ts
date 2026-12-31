@@ -170,11 +170,16 @@ describe("the landing page", () => {
     expect(html).not.toMatch(/javascript:|Facebook/);
   });
 
-  it("is replaced by Home after login", async () => {
-    const { status, html } = await page(alice);
-    expect(status).toBe(200);
+  it("is replaced by the setup guide after the first login", async () => {
+    const response = await alice.request("GET", "/");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toMatch(/\/start$/);
+
+    const guide = await alice.request("GET", "/start");
+    const html = await guide.text();
+    expect(guide.status).toBe(200);
+    expect(html).toContain("Set up your account");
     expect(html).not.toContain("Find the jobs that fit your CV");
-    expect(html).toContain("Daily");
   });
 
   it("sends someone with an old login to the login page", async () => {

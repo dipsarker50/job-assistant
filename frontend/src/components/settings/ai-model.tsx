@@ -7,29 +7,21 @@ import { Message } from "@/components/ui/message";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
 import { getFromBackend, sendToBackend } from "@/lib/api";
+import { providers } from "@/lib/providers";
 import { useAction } from "@/lib/use-action";
 import type { AiProvider, Credential, Settings } from "@/types";
 
-const names: Record<AiProvider, string> = {
-  openrouter: "OpenRouter",
-  openai: "OpenAI",
-  deepinfra: "DeepInfra",
-  gemini: "Google Gemini",
-  claude: "Claude",
-  tokenharbor: "TokenHarbor",
-};
-
-type Props = { credentials: Credential[]; settings: Settings; backup?: boolean };
+type Props = { credentials: Credential[]; settings: Settings; backup?: boolean; first?: AiProvider };
 
 /** Chooses the main AI, or the backup that takes over when the main one fails. */
-export function AiModel({ credentials, settings, backup = false }: Props) {
+export function AiModel({ credentials, settings, backup = false, first }: Props) {
   const router = useRouter();
   const action = useAction();
   const saved = backup
     ? { provider: settings.backupProvider, model: settings.backupModel }
     : { provider: settings.aiProvider, model: settings.aiModel };
   const available = credentials.flatMap(({ provider }) => (provider === "apify" ? [] : [provider]));
-  const [chosen, setChosen] = useState<AiProvider | null>(saved.provider);
+  const [chosen, setChosen] = useState<AiProvider | null>(first ?? saved.provider);
   const [models, setModels] = useState<string[]>([]);
   const suggested = (backup && available.find((id) => id !== settings.aiProvider)) || available[0];
   const provider = chosen && available.includes(chosen) ? chosen : suggested;
@@ -93,7 +85,7 @@ export function AiModel({ credentials, settings, backup = false }: Props) {
         >
           {available.map((id) => (
             <option key={id} value={id}>
-              {names[id]}
+              {providers[id].name}
             </option>
           ))}
         </Select>

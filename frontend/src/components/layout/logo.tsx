@@ -1,5 +1,5 @@
-/** The app's logo and name. The blue follows light and dark mode. */
-export function Logo() {
+/** The app's logo and name. The blue follows light and dark mode. `compact` shows no name on very small phones. */
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-3 font-display text-name tracking-[-0.02em] whitespace-nowrap max-[22rem]:gap-2 max-[22rem]:text-body">
       <svg aria-hidden="true" viewBox="4 4 56 56" className="size-9 shrink-0 max-[22rem]:size-8">
@@ -14,7 +14,7 @@ export function Logo() {
         />
         <circle cx="37.5" cy="15.5" r="5.2" className="fill-pop" />
       </svg>
-      Job Assistant
+      <span className={compact ? "max-[22rem]:sr-only" : undefined}>Job Assistant</span>
     </span>
   );
 }

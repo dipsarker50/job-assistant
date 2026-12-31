@@ -34,6 +34,11 @@ export class ApifyService {
     }
   }
 
+  /** Proves that the saved key works. Starts nothing and costs nothing. */
+  async checkKey(userId: string): Promise<void> {
+    await this.call(userId, "/users/me", undefined, false);
+  }
+
   /** Starts a paid run and returns its id. */
   async start(userId: string, actorId: string, input: object): Promise<string> {
     const limits = `timeout=${MAX_MINUTES * 60}&maxTotalChargeUsd=${MAX_COST_USD}`;
@@ -64,12 +69,14 @@ export class ApifyService {
     throw new UnprocessableEntityException("The search took too long. Ask for fewer jobs.");
   }
 
-  private async call<T>(userId: string, path: string, body?: object): Promise<T> {
+  /** Impatient calls are for someone who is waiting for the answer. */
+  private async call<T>(userId: string, path: string, body?: object, patient = true): Promise<T> {
     const key = await this.credentials.reveal(userId, "apify");
     if (!key) throw new UnprocessableEntityException("Add your Apify key in Settings first");
     // Starting a run is never repeated: it could charge the user twice.
-    let attemptsLeft = body ? 0 : 3;
-    let offlineTries = body ? 0 : OFFLINE_TRIES;
+    const repeat = patient && !body;
+    let attemptsLeft = repeat ? 3 : 0;
+    let offlineTries = repeat ? OFFLINE_TRIES : 0;
     for (;;) {
       let status = 0;
       let offline = false;
@@ -79,7 +86,7 @@ export class ApifyService {
           headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
           body: body && JSON.stringify(body),
           redirect: "error",
-          signal: AbortSignal.timeout(60_000),
+          signal: AbortSignal.timeout(patient ? 60_000 : 15_000),
         });
         status = response.status;
         if (response.ok) {

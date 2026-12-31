@@ -8,13 +8,13 @@ import { PageMotion } from "@/components/layout/page-motion";
 import { buttonStyle } from "@/components/ui/button-style";
 import { Columns } from "@/components/ui/columns";
 import { Icon } from "@/components/ui/icon";
-import { Label } from "@/components/ui/label";
 import { Section } from "@/components/ui/section";
 import { describeSearch, langOf, sourceNames } from "@/lib/jobs";
 import { isGoodMatch, nextStep } from "@/lib/next-step";
 import { fetchFromBackend, requireUser } from "@/lib/server-api";
+import { requireSetup } from "@/lib/setup";
 import { capitalize, formatClock, formatMoment, formatRelativeDay, formatShortDay } from "@/lib/time";
-import type { Credential, CvSummary, JobCounts, JobList, JobSearch, ListedJob, Schedule, Settings } from "@/types";
+import type { CvSummary, JobCounts, JobList, JobSearch, ListedJob, Schedule, Settings } from "@/types";
 
 const stages = [
   { view: "new", label: "New" },
@@ -26,9 +26,9 @@ const stages = [
 ] as const;
 
 export default async function HomePage() {
-  const [user, credentials, settings, cvs, counts, open, fresh, searches, schedules] = await Promise.all([
+  await requireSetup();
+  const [user, settings, cvs, counts, open, fresh, searches, schedules] = await Promise.all([
     requireUser(),
-    fetchFromBackend<Credential[]>("/credentials"),
     fetchFromBackend<Settings>("/settings"),
     fetchFromBackend<CvSummary[]>("/cvs"),
     fetchFromBackend<JobCounts>("/jobs/count"),
@@ -37,15 +37,6 @@ export default async function HomePage() {
     fetchFromBackend<JobSearch[]>("/searches"),
     fetchFromBackend<Schedule[]>("/schedules"),
   ]);
-  const steps = [
-    { label: "Add an AI key", href: "/settings#keys", done: credentials.some((c) => c.provider !== "apify") },
-    { label: "Choose an AI model", href: "/settings#model", done: Boolean(settings.aiModel) },
-    { label: "Add your first CV", href: "/cvs", done: cvs.length > 0 },
-    { label: "Confirm the facts in a CV", href: "/cvs", done: cvs.some((cv) => cv.profileConfirmedAt) },
-    { label: "Add your Apify key", href: "/settings#keys", done: credentials.some((c) => c.provider === "apify") },
-    { label: "Turn on two-step login (optional)", href: "/settings#two-step", done: user.twoFactorEnabled, optional: true },
-  ];
-  const isReady = steps.every((step) => step.done || step.optional);
   const { timezone } = settings;
   const threshold = open.qualifyThreshold;
 
@@ -69,29 +60,7 @@ export default async function HomePage() {
     <PageMotion>
       <RefreshWhile active={open.waitingForScore > 0 || searches[0]?.status === "running"} />
       <div className="grid gap-5">
-        {isReady ? (
-          <Hero fitting={fitting.length} more={fitting.length === fresh.pageSize} best={best} searches={searches} cvs={cvs} />
-        ) : (
-          <>
-            <h1 className="title">Welcome, {user.name}</h1>
-            <Section title="Get ready">
-              <ul className="-mt-2 divide-y-[1.5px] divide-line">
-                {steps.map((step) => (
-                  <li key={step.label} className="flex min-h-18.5 items-center justify-between gap-4 py-3">
-                    {step.label}
-                    {step.done ? (
-                      <Label>Done</Label>
-                    ) : (
-                      <Link href={step.href} className={buttonStyle("outline")}>
-                        Start<span className="sr-only">: {step.label}</span>
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          </>
-        )}
+        <Hero fitting={fitting.length} more={fitting.length === fresh.pageSize} best={best} searches={searches} cvs={cvs} />
 
         <ul className="panel grid grid-cols-3 p-1.5 wide:grid-cols-6 wide:p-2">
           {stages.map(({ view, label }) => (
@@ -202,7 +171,7 @@ export default async function HomePage() {
           </Columns>
         )}
 
-        {isReady && !user.twoFactorEnabled && (
+        {!user.twoFactorEnabled && (
           <p className="mx-1 text-muted">
             Protect your account with a code from your phone.{" "}
             <Link href="/settings#two-step" className="link">

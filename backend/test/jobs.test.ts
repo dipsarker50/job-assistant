@@ -116,6 +116,23 @@ describe("searching", () => {
     expect(started.filter((keyword: string) => keyword === "slow developer")).toHaveLength(1);
   }, 120_000);
 
+  it("checks an Apify key without starting a search", async () => {
+    const dave = await signUp("dave.jobs@example.com");
+    const check = async () => {
+      const reply = await dave.request("GET", "/api/searches/check-key");
+      return `${reply.status} ${await reply.text()}`;
+    };
+    expect(await check()).toMatch(/^422.*Add your Apify key/);
+    const secret = "apify-rejected-check-456";
+    await send(dave, "PUT", "/credentials/apify", { secret });
+    const refused = await check();
+    expect(refused).toMatch(/^422.*Apify did not accept your key/);
+    expect(refused + backendLogs()).not.toContain(secret);
+    await send(dave, "PUT", "/credentials/apify", { secret: "apify-test-working-key" });
+    expect(await check()).toBe("204 ");
+    expect(await send(dave, "GET", "/searches")).toEqual([]);
+  }, 30_000);
+
   it("explains a rejected Apify key and never logs it", async () => {
     const secret = "apify-rejected-key-123";
     await send(alice, "PUT", "/credentials/apify", { secret });

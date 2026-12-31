@@ -17,9 +17,11 @@ import { Section } from "@/components/ui/section";
 import { formatDay, langOf, sourceNames, visaNames } from "@/lib/jobs";
 import { jobSteps, nextStep } from "@/lib/next-step";
 import { fetchFromBackend, requireUser } from "@/lib/server-api";
+import { requireSetup } from "@/lib/setup";
 import type { CvSummary, DocumentSummary, Job, Settings } from "@/types";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireSetup();
   const { id } = await params;
   const [job, cvs, settings, documents, user] = await Promise.all([
     fetchFromBackend<Job>(`/jobs/${encodeURIComponent(id)}`),

@@ -142,7 +142,12 @@ createServer(async (request, response) => {
     return response.end();
   }
 
-  if (path === "/models") return send(200, { data: [{ id: "test/model-b" }, { id: "test/model-a" }] });
+  if (path === "/users/me") return send(200, { data: { username: "tester" } });
+  // The models that the setup guide recommends.
+  const recommended = (id) => (key.includes("recommended") ? [{ type: "model", id }] : []);
+  if (path === "/models") {
+    return send(200, { data: [{ id: "test/model-b" }, { id: "test/model-a" }, ...recommended("z-ai/glm-5.3:free")] });
+  }
   if (path === "/key") return send(200, { data: {} });
   if (path === "/chat/completions") {
     // Only OpenRouter knows this setting, and it must always be sent there.
@@ -159,7 +164,7 @@ createServer(async (request, response) => {
 
   // Claude's own API.
   if (path === "/v1/models") {
-    return send(200, { data: [{ type: "model", id: "test/claude-b" }, { type: "model", id: "test/claude-a" }], has_more: false });
+    return send(200, { data: [{ type: "model", id: "test/claude-b" }, { type: "model", id: "test/claude-a" }, ...recommended("claude-haiku-5-5")], has_more: false });
   }
   if (path === "/v1/messages") {
     if (key.includes("nocredit")) {

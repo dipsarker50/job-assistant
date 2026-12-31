@@ -66,7 +66,7 @@ compose exec -T postgres psql -q -U portal_owner -d portal -c 'update "user" set
 visit -c "$work/cookies" -D "$work/headers" -o /dev/null -H "$json" -d "$account" "$site/api/auth/sign-in/email"
 check "the login cookie is only for https" "$(grep -i '^set-cookie: __Secure-' "$work/headers" | grep -ci 'secure.*httponly\|httponly.*secure')" 1
 cookie="$(grep -i '^set-cookie:' "$work/headers" | sed -E 's/^[^:]*: ([^;]*);.*/\1/' | paste -sd ';' -)"
-check "a logged-in person sees Home, not the landing page" "$(visit -H "Cookie: $cookie" "$site/" | grep -c 'href="/settings"' | sed 's/^[1-9].*/yes/')" yes
+check "a new logged-in person sees the setup guide" "$(visit -H "Cookie: $cookie" "$site/start" | grep -c 'Set up your account' | sed 's/^[1-9].*/yes/')" yes
 
 try='{"email":"nobody@example.com","password":"wrong-password-1"}'
 attempts() { # $1: address for each attempt, "changing" for a new one every time; rest: where

@@ -6,11 +6,13 @@ import { SearchStatus } from "@/components/jobs/search-status";
 import { PageMotion } from "@/components/layout/page-motion";
 import { buttonStyle } from "@/components/ui/button-style";
 import { fetchFromBackend } from "@/lib/server-api";
+import { requireSetup } from "@/lib/setup";
 import type { CvSummary, JobList, JobSearch, Schedule, Settings } from "@/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function JobsPage({ searchParams }: Props) {
+  await requireSetup();
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(await searchParams)) {
     // The chosen job only matters to the list in the browser.
