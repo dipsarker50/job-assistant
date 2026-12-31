@@ -3,6 +3,7 @@ import { UserDatabase } from "../../database/user-database.service.js";
 import type { SearchSchedule } from "../../generated/prisma/client.js";
 import { CvsService } from "../cvs/cvs.service.js";
 import type { CreateSearchDto, SearchFilters } from "../searches/dto/search.dto.js";
+import { ApifyService } from "../searches/apify.service.js";
 import { SearchesService } from "../searches/searches.service.js";
 import { SettingsService } from "../settings/settings.service.js";
 import type { SaveScheduleDto } from "./dto/schedule.dto.js";
@@ -30,6 +31,7 @@ export class SchedulesService {
     @Inject(UserDatabase) private readonly database: UserDatabase,
     @Inject(SearchesService) private readonly searches: SearchesService,
     @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(ApifyService) private readonly apify: ApifyService,
     @Inject(CvsService) private readonly cvs: CvsService,
   ) {}
 
@@ -94,6 +96,8 @@ export class SchedulesService {
    * (and charge for) the same run twice.
    */
   async runDue(userId: string, id: string): Promise<void> {
+    // Just after a laptop wakes up there is often no internet yet. The search stays due and is tried again shortly.
+    if (!(await this.apify.isReachable())) return;
     const schedule = await this.require(userId, id);
     const { timezone } = await this.settings.get(userId);
     const nextRunAt = nextRun(schedule.time, timezone);

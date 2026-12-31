@@ -27,7 +27,7 @@
 }
 
 /*
- * The design tokens (see design/DESIGN.md). Each colour holds its light and dark value.
+ * The design tokens. Each colour holds its light and dark value.
  * A size and a colour must not share a name, because `text-…` would then set both.
  */
 @theme {

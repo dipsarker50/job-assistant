@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, UnprocessableEntityException } from "@nestjs/common";
+import { isOffline } from "../../common/is-offline.js";
 import { ENV, type Env } from "../../config/env.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 
@@ -6,6 +7,8 @@ const API = "https://api.apify.com/v2";
 const MAX_MINUTES = 15;
 /** Far above the normal price of 100 jobs (about $0.30), but stops a runaway bill. */
 const MAX_COST_USD = 1;
+/** A run that is already paid for is worth waiting for: about ten minutes without a connection. */
+const OFFLINE_TRIES = 60;
 const RUN_ID = /^[\w-]{1,50}$/;
 
 type Run = { id?: unknown; status?: unknown; defaultDatasetId?: unknown };
@@ -19,6 +22,17 @@ export class ApifyService {
     @Inject(ENV) private readonly env: Env,
     @Inject(CredentialsService) private readonly credentials: CredentialsService,
   ) {}
+
+  /** Whether there is a connection to Apify. Uses no key and costs nothing. */
+  async isReachable(): Promise<boolean> {
+    try {
+      const response = await fetch(this.env.APIFY_TEST_URL ?? API, { signal: AbortSignal.timeout(10_000) });
+      await response.body?.cancel();
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   /** Starts a paid run and returns its id. */
   async start(userId: string, actorId: string, input: object): Promise<string> {
@@ -54,8 +68,11 @@ export class ApifyService {
     const key = await this.credentials.reveal(userId, "apify");
     if (!key) throw new UnprocessableEntityException("Add your Apify key in Settings first");
     // Starting a run is never repeated: it could charge the user twice.
-    for (let attemptsLeft = body ? 0 : 3; ; attemptsLeft--) {
+    let attemptsLeft = body ? 0 : 3;
+    let offlineTries = body ? 0 : OFFLINE_TRIES;
+    for (;;) {
       let status = 0;
+      let offline = false;
       try {
         const response = await fetch((this.env.APIFY_TEST_URL ?? API) + path, {
           method: body ? "POST" : "GET",
@@ -70,11 +87,16 @@ export class ApifyService {
           return (Array.isArray(reply) ? reply : reply.data) as T;
         }
       } catch (error) {
+        offline = isOffline(error);
         this.logger.warn(`Apify failed: ${error instanceof Error ? error.name : "unknown"}`);
       }
       if (status) this.logger.warn(`Apify returned ${status}`);
+      if (offline && offlineTries-- > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 10_000));
+        continue;
+      }
       const temporary = status === 0 || status === 429 || status >= 500;
-      if (!temporary || attemptsLeft <= 0) throw new UnprocessableEntityException(explain(status));
+      if (!temporary || attemptsLeft-- <= 0) throw new UnprocessableEntityException(explain(status));
       await new Promise((resolve) => setTimeout(resolve, 3_000));
     }
   }
@@ -85,6 +107,7 @@ function explain(status: number): string {
   if (status === 402) return "Your Apify account has no credit left";
   if (status === 403) return "Your Apify account may not use this job search. Open it once on apify.com to allow it.";
   if (status === 429) return "Apify says you have reached a limit. Try again later.";
+  if (status === 0) return "Apify could not be reached. Check your internet connection and try again.";
   return "Apify had a problem. Please try again.";
 }
 

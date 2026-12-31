@@ -1,6 +1,6 @@
 import { UnprocessableEntityException } from "@nestjs/common";
 import { expect, it, vi } from "vitest";
-import { AiKeyError, AiLimitError } from "../ai/ai-problems.js";
+import { AiKeyError, AiLimitError, AiOfflineError } from "../ai/ai-problems.js";
 import { ScoringService } from "./scoring.service.js";
 
 const sleep = vi.hoisted(() => vi.fn(async () => undefined));
@@ -51,6 +51,15 @@ it("waits three minutes for a limit without a known end, then explains it", asyn
   await brief.run();
   expect(sleep).toHaveBeenCalledTimes(1);
   expect(brief.job).toMatchObject({ scoring: "done", scoringError: null });
+});
+
+it("waits when the AI cannot be reached", async () => {
+  const { job, run } = scoring(new AiOfflineError("OpenAI"), SCORE);
+  const notes: (string | null)[] = [];
+  sleep.mockImplementationOnce(async () => void notes.push(job.scoringError));
+  await run();
+  expect(notes).toEqual([expect.stringMatching(/could not be reached.*tried again/)]);
+  expect(job).toMatchObject({ scoring: "done", scoringError: null });
 });
 
 it("does not wait for problems the user must fix", async () => {

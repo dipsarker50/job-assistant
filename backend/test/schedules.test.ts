@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PLAIN } from "../src/modules/cvs/latex/samples.js";
-import { crash, emailsTo, inContainer, send, signUp, sql, type Visitor } from "./helpers.js";
+import { crash, emailsTo, inContainer, plugIn, send, signUp, sql, unplug, type Visitor } from "./helpers.js";
 
 type Schedule = {
   id: string;
@@ -41,6 +42,10 @@ async function until<T>(read: () => Promise<T>, isDone: (value: T) => boolean, s
   }
   throw new Error("Nothing happened in time");
 }
+const startedRuns = (keyword: string) => {
+  const runs: string[] = JSON.parse(inContainer("fake-services", "wget -qO- http://127.0.0.1:9000/started-runs"));
+  return runs.filter((run) => run === keyword).length;
+};
 const isFinished = (schedule: Schedule) => ["done", "failed"].includes(schedule.searches[0]?.status ?? "");
 
 beforeAll(async () => {
@@ -96,9 +101,54 @@ describe("daily searches", () => {
     crash("worker");
     await until(() => find(bob, id), isFinished, 110);
     expect(runsOf(id)).toBe(1);
-    const started = JSON.parse(inContainer("fake-services", "wget -qO- http://127.0.0.1:9000/started-runs"));
-    expect(started.filter((keyword: string) => keyword === "slow crashing daily")).toHaveLength(1);
+    expect(startedRuns("slow crashing daily")).toBe(1);
     await send(bob, "DELETE", `/schedules/${id}`, undefined, 204);
+  }, 180_000);
+
+  it("waits for the internet, before and during a run, and pays once", async () => {
+    const id = await add(bob, { keyword: "slow offline daily", email: false });
+    unplug("fake-services");
+    try {
+      makeDue(id);
+      await new Promise((resolve) => setTimeout(resolve, 20_000));
+      expect(runsOf(id)).toBe(0);
+      expect((await find(bob, id)).error).toBeNull();
+      plugIn("fake-services");
+      await until(async () => startedRuns("slow offline daily"), (runs) => runs === 1, 40);
+      unplug("fake-services");
+      // Longer than the short pauses for other problems.
+      await new Promise((resolve) => setTimeout(resolve, 20_000));
+      expect((await find(bob, id)).searches[0]!.status).toBe("running");
+    } finally {
+      plugIn("fake-services");
+    }
+    const { searches } = await until(() => find(bob, id), isFinished);
+    expect(searches[0]!.status).toBe("done");
+    expect([runsOf(id), startedRuns("slow offline daily")]).toEqual([1, 1]);
+    await send(bob, "DELETE", `/schedules/${id}`, undefined, 204);
+  }, 180_000);
+
+  it("sends an email later when the mail server is down", async () => {
+    const carol = await prepare("carol.daily@example.com");
+    const id = await add(carol);
+    const waiting = `FROM queue.job WHERE name = 'alert' AND state = 'created'`;
+    execFileSync("docker", ["stop", "-t", "1", "job-portal-test-mailpit-1"]);
+    try {
+      makeDue(id);
+      await until(async () => Number(sql("portal_owner", `SELECT count(*) ${waiting}`)), (count) => count === 1);
+    } finally {
+      execFileSync("docker", ["start", "job-portal-test-mailpit-1"]);
+    }
+    const minutes = Number(sql("portal_owner", `SELECT extract(epoch FROM start_after - now()) / 60 ${waiting}`));
+    expect(minutes).toBeGreaterThan(13);
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    sql("portal_owner", "UPDATE queue.job SET start_after = now() WHERE name = 'alert' AND state = 'created'");
+    const read = () => emailsTo("carol.daily@example.com", "new jobs for you");
+    expect(await until(read, (found) => found.length > 0)).toHaveLength(1);
+    await send(carol, "POST", `/schedules/${id}/run`, undefined, 201);
+    await until(() => find(carol, id), isFinished);
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    expect(await read()).toHaveLength(1);
   }, 180_000);
 
   it("stays quiet when switched off, and explains why a run could not start", async () => {

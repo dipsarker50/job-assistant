@@ -6,6 +6,7 @@ import { DocumentsModule } from "./modules/documents/documents.module.js";
 import { WritingWorker } from "./modules/documents/writing.worker.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { ScoringWorker } from "./modules/jobs/scoring.worker.js";
+import { AlertWorker } from "./modules/schedules/alert.worker.js";
 import { ScheduleWorker } from "./modules/schedules/schedule.worker.js";
 import { SchedulesModule } from "./modules/schedules/schedules.module.js";
 import { SearchWorker } from "./modules/searches/search.worker.js";
@@ -25,6 +26,6 @@ import { QueueModule } from "./queue/queue.module.js";
     SearchesModule,
     SettingsModule,
   ],
-  providers: [SearchWorker, ScoringWorker, WritingWorker, ScheduleWorker],
+  providers: [SearchWorker, ScoringWorker, WritingWorker, ScheduleWorker, AlertWorker],
 })
 export class WorkerModule {}

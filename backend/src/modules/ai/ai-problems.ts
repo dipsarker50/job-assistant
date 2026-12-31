@@ -16,6 +16,13 @@ export class AiLimitError extends UnprocessableEntityException {
   }
 }
 
+/** No connection to the provider. It usually comes back by itself, so this waits like a limit. */
+export class AiOfflineError extends AiLimitError {
+  constructor(name: string) {
+    super(`${name} could not be reached. Check your internet connection and try again.`, undefined);
+  }
+}
+
 type ReplyHeaders = Pick<Headers, "get">;
 
 /** Turns a provider's error status into a message the user can act on. */
@@ -46,6 +53,7 @@ export function bothFailed(main: unknown, backup: unknown): unknown {
   const limits = [main, backup].filter((problem) => problem instanceof AiLimitError);
   if (limits.length === 0) return main;
   const times = limits.flatMap(({ retryAt }) => (retryAt ? [retryAt.getTime()] : []));
-  const message = limits.length === 2 ? "Both of your AI providers have reached a limit. Try again later." : limits[0]!.message;
+  const bothLimited = limits.length === 2 && !limits.some((problem) => problem instanceof AiOfflineError);
+  const message = bothLimited ? "Both of your AI providers have reached a limit. Try again later." : limits[0]!.message;
   return new AiLimitError(message, times.length > 0 ? new Date(Math.min(...times)) : undefined);
 }

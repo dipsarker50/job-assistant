@@ -13,6 +13,8 @@ export type Messages = {
   search: { userId: string; searchId: string };
   score: { userId: string };
   write: { userId: string; documentId: string };
+  /** Emails that could not be sent the first time. */
+  alert: { userId: string };
 };
 
 /** Background work, kept in Postgres so that it survives a restart. */
@@ -48,11 +50,12 @@ export class QueueService implements OnModuleInit, OnApplicationShutdown {
     await this.boss.createQueue("write", { ...options, expireInSeconds: 1_800 });
     // "stately" with a key: at most one running and one waiting for each user.
     await this.boss.createQueue("score", { ...options, policy: "stately", expireInSeconds: 7_200 });
+    await this.boss.createQueue("alert", { ...options, policy: "stately", expireInSeconds: 600 });
   }
 
   async send<Name extends keyof Messages>(name: Name, message: Messages[Name], startAfter?: Date): Promise<void> {
     await this.boss.send(name, message, {
-      singletonKey: name === "score" ? message.userId : undefined,
+      singletonKey: name === "score" || name === "alert" ? message.userId : undefined,
       startAfter,
     });
   }

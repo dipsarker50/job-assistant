@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { AiKeyError, AiLimitError, AiSetupError, aiProblem, bothFailed, retryTime } from "./ai-problems.js";
+import { AiKeyError, AiLimitError, AiOfflineError, AiSetupError, aiProblem, bothFailed, retryTime } from "./ai-problems.js";
 import { freeFirst, geminiTextModels, parseJson, realStatus } from "./ai.service.js";
 
 it("reads JSON even when the model adds text around it", () => {
@@ -53,5 +53,6 @@ it("reports the most useful problem when both AIs fail", () => {
   expect(bothFailed(down, new Error("x"))).toBe(down);
   expect(bothFailed(limit(9), limit(5))).toMatchObject({ retryAt: new Date(5), message: expect.stringMatching(/^Both/) });
   expect(bothFailed(limit(), limit(5))).toMatchObject({ retryAt: new Date(5) });
+  expect(bothFailed(new AiOfflineError("Main"), new AiOfflineError("Backup"))).toMatchObject({ message: expect.stringMatching(/^Main could not be reached/) });
   expect(bothFailed(limit(), down)).toMatchObject({ retryAt: undefined, message: "limit" });
 });

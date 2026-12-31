@@ -120,6 +120,14 @@ export function crash(service: string): void {
   execFileSync("docker", ["start", container], { stdio: "ignore" });
 }
 
+/** Takes a container off the network, as if the internet were gone, and brings it back. */
+export function unplug(service: string): void {
+  execFileSync("docker", ["network", "disconnect", "job-portal-test_web", `job-portal-test-${service}-1`]);
+}
+export function plugIn(service: string): void {
+  execFileSync("docker", ["network", "connect", "--alias", service, "job-portal-test_web", `job-portal-test-${service}-1`]);
+}
+
 /** Sends a request, checks its status and returns the answer. */
 export async function send<T>(visitor: Visitor, method: string, path: string, body?: unknown, status = 200) {
   const response = await visitor.request(method, `/api${path}`, body);

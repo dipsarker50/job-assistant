@@ -2,12 +2,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Inject, Injectable, Logger, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
 import { UserDatabase } from "../../database/user-database.service.js";
-import { AiLimitError, AiSetupError } from "../ai/ai-problems.js";
+import { AiLimitError, AiOfflineError, AiSetupError } from "../ai/ai-problems.js";
 import { AiService } from "../ai/ai.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
 
 const AT_ONCE = 4;
 const LIMIT_NOTE = "Your AI limit is reached. Scoring will continue by itself.";
+const OFFLINE_NOTE = "Your AI could not be reached. Scoring will be tried again by itself.";
 const MINUTE = 60_000;
 /** Checking again this often notices a new key or model soon. */
 const LONGEST_WAIT = 15 * MINUTE;
@@ -115,8 +116,9 @@ export class ScoringService {
         await this.fail(userId, limit.message);
         return undefined;
       }
+      const scoringError = limit instanceof AiOfflineError ? OFFLINE_NOTE : LIMIT_NOTE;
       await this.database.run(userId, (tx) =>
-        tx.job.updateMany({ where: { userId, scoring: "pending" }, data: { scoringError: LIMIT_NOTE } }),
+        tx.job.updateMany({ where: { userId, scoring: "pending" }, data: { scoringError } }),
       );
       if (limit.retryAt) {
         const wait = Math.min(Math.max(limit.retryAt.getTime() - Date.now(), SHORTEST_WAIT), LONGEST_WAIT);

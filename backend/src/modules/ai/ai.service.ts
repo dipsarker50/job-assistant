@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger, UnprocessableEntityException } from "@nestjs/common";
 import type { ZodType } from "zod";
+import { isOffline } from "../../common/is-offline.js";
 import { ENV, type Env } from "../../config/env.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import type { AiProvider } from "../credentials/dto/save-credential.dto.js";
 import { SettingsService } from "../settings/settings.service.js";
-import { AiKeyError, AiSetupError, aiProblem, bothFailed } from "./ai-problems.js";
+import { AiKeyError, AiOfflineError, AiSetupError, aiProblem, bothFailed } from "./ai-problems.js";
 import { askClaude, type ClaudeAccess, listClaudeModels } from "./claude.js";
 
 /** Providers that copy OpenAI's API. Claude has its own, in claude.ts. */
@@ -165,6 +166,7 @@ export class AiService {
       return error;
     }
     this.logger.warn(`${name} failed: ${error instanceof Error ? error.name : "unknown"}`);
+    if (isOffline(error)) return new AiOfflineError(name);
     return new UnprocessableEntityException(`${name} did not answer. Please try again.`);
   }
 }
