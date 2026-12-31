@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { ContactFields } from "@/components/cvs/contact-fields";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
@@ -9,7 +10,7 @@ import { Notice } from "@/components/ui/notice";
 import { TextArea } from "@/components/ui/text-area";
 import { sendToBackend } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
-import type { Cv, Profile } from "@/types";
+import type { Contact, Cv, Profile } from "@/types";
 
 const empty: Profile = { skills: [], experience: [], education: [], projects: [], other: [] };
 const lists = [
@@ -19,10 +20,13 @@ const lists = [
   { id: "other", label: "Awards, certificates and more" },
 ] as const;
 
-export function ProfileEditor({ cv }: { cv: Cv }) {
+type Saved = { profile: Profile; contact?: Contact | null };
+
+export function ProfileEditor({ cv, readNow }: { cv: Cv; readNow: boolean }) {
   const router = useRouter();
   const action = useAction();
   const [profile, setProfile] = useState(cv.profile);
+  const [contact, setContact] = useState(cv.contact);
   const [confirmed, setConfirmed] = useState(Boolean(cv.profileConfirmedAt));
 
   function change(next: Partial<Profile>) {
@@ -36,16 +40,27 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
 
   const extract = () =>
     action.run(async () => {
-      const saved = await sendToBackend<{ profile: Profile }>("POST", `/cvs/${cv.id}/profile/extract`);
+      const saved = await sendToBackend<Saved>("POST", `/cvs/${cv.id}/profile/extract`);
       setProfile(saved.profile);
+      if (saved.contact) setContact(saved.contact);
       setConfirmed(false);
       router.refresh();
     });
 
+  // A new PDF or Word file is read at once, without another click.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!readNow || cv.profile || started.current) return;
+    started.current = true;
+    void extract();
+  });
+
   function confirm(event: FormEvent) {
     event.preventDefault();
     void action.run(async () => {
-      const saved = await sendToBackend<{ profile: Profile }>("PUT", `/cvs/${cv.id}/profile`, profile);
+      const saved = contact
+        ? await sendToBackend<Saved>("PUT", `/cvs/${cv.id}/details`, { profile, contact })
+        : await sendToBackend<Saved>("PUT", `/cvs/${cv.id}/profile`, profile);
       setProfile(saved.profile);
       setConfirmed(true);
       router.refresh();
@@ -62,11 +77,20 @@ export function ProfileEditor({ cv }: { cv: Cv }) {
         <Message tone={profile ? "warn" : "info"}>
           {profile && <strong className="font-[690]">Not confirmed yet. </strong>}
           AI may use only the facts in this list. Check them carefully, then confirm. Your CV text is sent to the AI
-          provider you chose in Settings.
+          provider you chose in Settings{cv.design ? ", without your email, phone number and links" : ""}.
         </Message>
       )}
       {profile && (
         <>
+          {contact && (
+            <ContactFields
+              contact={contact}
+              onChange={(next) => {
+                setContact(next);
+                setConfirmed(false);
+              }}
+            />
+          )}
           {profile.experience.map((job, index) => (
             <fieldset key={index} className="grid gap-4 border-b-[1.5px] border-line pb-3">
               <legend className={profile.experience.length > 1 ? "mb-3 text-name font-[690]" : "sr-only"}>

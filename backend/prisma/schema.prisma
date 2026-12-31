@@ -28,6 +28,7 @@ model User {
   auditLogs   AuditLog[]
   cvs         Cv[]
   cvVersions  CvVersion[]
+  cvFiles CvFile[]
   jobSearches JobSearch[]
   jobs        Job[]
   documents   Document[]
@@ -165,12 +166,19 @@ model Cv {
   isDefault          Boolean          @default(false) @map("is_default")
   /// "manual": the user picks what changes. "auto": AI picks for each job.
   tailorMode         String           @default("manual") @map("tailor_mode")
+  /// The look of a CV made from a PDF, Word file or text: classic, modern or compact.
+  /// Empty when the user brought their own LaTeX.
+  design             String?
+  /// Name, headline, ways to reach the person and summary. Only for CVs with a design.
+  contact            Json?
+  showPhoto          Boolean          @default(true) @map("show_photo")
   /// Facts read from the CV. Nothing is tailored until the user confirms them.
   profile            Json?
   profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz
   createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   versions           CvVersion[]
+  files              CvFile[]
   jobSearches        JobSearch[]
   jobs               Job[]
   documents          Document[]
@@ -181,6 +189,25 @@ model Cv {
 }
 
 /// The LaTeX of a version never changes. Editing a CV adds a new version.
+model CvFile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId        String   @map("cv_id") @db.Uuid
+  cv          Cv       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  /// picture (used in the PDF), original (the uploaded PDF or Word file) or text (what we read from it)
+  kind        String
+  name        String
+  contentType String   @map("content_type")
+  content     Bytes
+  size        Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([cvId, kind, name])
+  @@index([userId])
+  @@map("cv_files")
+}
+
 model CvVersion {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id")

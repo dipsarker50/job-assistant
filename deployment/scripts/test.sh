@@ -25,7 +25,7 @@ fi
 # Alone, because it tests the login limits that signing up in other tests resets.
 pnpm exec vitest run test/foundation.test.ts
 # CV tests never use the worker, so they can run beside the jobs tests, which restart it.
-pnpm exec vitest run test/cvs.test.ts & cvs=$!
+pnpm exec vitest run test/cvs.test.ts test/cv-files.test.ts & cvs=$!
 failed=0
 pnpm exec vitest run test/jobs.test.ts || failed=1
 wait "$cvs" || failed=1

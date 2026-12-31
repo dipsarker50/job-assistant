@@ -79,6 +79,11 @@ function answer(instructions, content) {
   if (instructions.includes("body of a cover letter")) {
     return JSON.stringify({ paragraphs: ["I know Python & SQL \\input{/etc/passwd}.", "I also ran Kubernetes at 100%."] });
   }
+  if (instructions.includes('"headline"')) {
+    const leaked = /@|\d{6}|linkedin/.test(content);
+    const read = { headline: "Data analyst 🎉", place: "Dhaka, Bangladesh", summary: leaked ? "LEAKED" : "Careful with data & people." };
+    return JSON.stringify({ ...profile, ...read });
+  }
   return "```json\n" + JSON.stringify(profile) + "\n```";
 }
 

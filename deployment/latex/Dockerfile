@@ -11,6 +11,8 @@ RUN --mount=type=cache,id=tectonic,target=/downloads \
 # its own, which is slow and larger than the file size limit allows.
 RUN mkdir /opt/home && cp -r /root/.cache /opt/home/ && chmod -R a+rX /opt/home \
   && test -n "$(ls /opt/home/.cache/Tectonic/formats/*.fmt)"
+# Reads the text of uploaded PDFs. After the slow steps, so changing it does not repeat them.
+RUN apk add --no-cache poppler-utils
 COPY server.py ./
 RUN adduser -D -H compiler
 USER compiler

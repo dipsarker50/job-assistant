@@ -21,7 +21,7 @@ export default async function CvsPage() {
         {cvs.length === 0 ? (
           <>
             <h2 className="heading">No CVs yet</h2>
-            <p className="mt-2 text-muted">Add your LaTeX CV to start.</p>
+            <p className="mt-2 text-muted">Add your CV as a PDF, Word or LaTeX file to start.</p>
           </>
         ) : (
           <Rows label="Your CVs">

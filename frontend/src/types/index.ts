@@ -31,6 +31,9 @@ export type CvSummary = {
   name: string;
   isDefault: boolean;
   tailorMode: "manual" | "auto";
+  /** Null for a CV written in LaTeX. */
+  design: "classic" | "modern" | "compact" | null;
+  showPhoto: boolean;
   profileConfirmedAt: string | null;
   updatedAt: string;
   versions: CvVersion[];
@@ -52,11 +55,24 @@ export type Profile = {
   other: string[];
 };
 
+export type Contact = {
+  name: string;
+  headline: string;
+  email: string;
+  phone: string;
+  place: string;
+  links: string[];
+  summary: string;
+};
+
 export type Cv = CvSummary & {
   source: string;
   blocks: Block[];
   lockedSections: string[];
   profile: Profile | null;
+  /** Only for a CV with one of our designs. */
+  contact: Contact | null;
+  files: { kind: "picture" | "original"; name: string; size: number }[];
 };
 
 export type JobStatus = "open" | "applied" | "interview" | "offer" | "rejected" | "hidden";

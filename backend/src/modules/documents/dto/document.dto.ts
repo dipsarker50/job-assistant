@@ -8,6 +8,8 @@ export const createCvDocumentSchema = z.object({
   mode: z.enum(["manual", "auto"], "Choose who picks the parts").optional(),
   /** Parts that may change for this job. Left out: the parts ticked in the CV. */
   blockIds: z.array(z.string().max(200)).min(1, "Choose at least one part").max(200).optional(),
+  /** False leaves the photo out for this job. Only for CVs with one of our designs. */
+  photo: z.boolean().optional(),
 });
 export type CreateCvDocumentDto = z.infer<typeof createCvDocumentSchema>;
 
@@ -33,11 +35,3 @@ export const approveLetterSchema = z.object({
     .refine(isPrintable, printable),
 });
 export type ApproveLetterDto = z.infer<typeof approveLetterSchema>;
-
-export const uploadSchema = z.object({
-  name: z
-    .string("The file needs a name")
-    .transform((name) => name.replace(/[\p{Cc}\p{Cf}/\\]/gu, "").trim())
-    .pipe(z.string().min(1, "The file needs a name").max(150, "This file name is too long")),
-});
-export type UploadDto = z.infer<typeof uploadSchema>;

@@ -6,11 +6,14 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
+import { readFileType } from "../../common/file-type.js";
 import { UserDatabase } from "../../database/user-database.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { QueueService } from "../../queue/queue.service.js";
-import { CompilerService } from "../cvs/compiler.service.js";
+import { CvFilesService, requireStorage } from "../cvs/cv-files.service.js";
 import { CvsService } from "../cvs/cvs.service.js";
+import { withoutPhoto } from "../cvs/designs/build.js";
+import { CompilerService, type Picture } from "../cvs/compiler.service.js";
 import { applyChanges, type CvDraft, type CvRequest, type LetterDraft, type LetterRequest } from "./draft.js";
 import type {
   ApproveCvDto,
@@ -18,11 +21,9 @@ import type {
   CreateCvDocumentDto,
   CreateLetterDto,
 } from "./dto/document.dto.js";
-import { readFileType } from "./file-type.js";
 import { letterToLatex } from "./letter.js";
 
 const MAX_PER_JOB = 20;
-const MAX_STORED_BYTES = 50_000_000;
 /** Longer than the worker ever needs, so the work was lost. */
 const GIVE_UP_MS = 45 * 60_000;
 
@@ -43,6 +44,7 @@ export class DocumentsService {
     @Inject(UserDatabase) private readonly database: UserDatabase,
     @Inject(QueueService) private readonly queue: QueueService,
     @Inject(CvsService) private readonly cvs: CvsService,
+    @Inject(CvFilesService) private readonly files: CvFilesService,
     @Inject(CompilerService) private readonly compiler: CompilerService,
   ) {}
 
@@ -77,7 +79,12 @@ export class DocumentsService {
       throw new UnprocessableEntityException(`Choose which parts of "${cv.name}" may change first`);
     }
     const request: CvRequest = { mode: input.mode ?? cv.tailorMode, blocks: chosen };
-    return this.start(userId, jobId, { kind: "cv", cvId: cv.id, source, request });
+    return this.start(userId, jobId, {
+      kind: "cv",
+      cvId: cv.id,
+      source: input.photo === false ? withoutPhoto(source) : source,
+      request,
+    });
   }
 
   async createLetter(userId: string, jobId: string, { cvId, name }: CreateLetterDto) {
@@ -110,11 +117,13 @@ export class DocumentsService {
 
   /** Builds the final CV from the changes the user accepted. */
   async approveCv(userId: string, id: string, { accept }: ApproveCvDto): Promise<void> {
-    const { source, draft } = await this.requireDraft(userId, id, "cv");
+    const { cvId, source, draft } = await this.requireDraft(userId, id, "cv");
     // Only WritingWorker and this method write the column, always as CvDraft.
     const { parts, unchanged } = draft as CvDraft;
     const accepted = parts.map((part) => ({ ...part, accepted: accept.includes(part.id) }));
-    await this.finish(userId, id, applyChanges(source ?? "", accepted), { parts: accepted, unchanged });
+    const pictures = cvId ? await this.files.pictures(userId, cvId) : [];
+    const latex = this.files.withPhotoIfPresent(applyChanges(source ?? "", accepted), pictures);
+    await this.finish(userId, id, latex, { parts: accepted, unchanged }, pictures);
   }
 
   async approveLetter(userId: string, id: string, { text }: ApproveLetterDto): Promise<void> {
@@ -175,15 +184,21 @@ export class DocumentsService {
 
   private async requireDraft(userId: string, id: string, kind: "cv" | "letter") {
     const document = await this.database.run(userId, (tx) =>
-      tx.document.findFirst({ where: { id, userId, kind }, select: { status: true, source: true, draft: true } }),
+      tx.document.findFirst({ where: { id, userId, kind }, select: { status: true, cvId: true, source: true, draft: true } }),
     );
     if (!document) throw new NotFoundException("Document not found");
     if (document.status !== "ready") throw new ConflictException("This document is not ready yet");
     return document;
   }
 
-  private async finish(userId: string, id: string, latex: string, draft: CvDraft | LetterDraft): Promise<void> {
-    const { pdf, error } = await this.compiler.compile(userId, latex);
+  private async finish(
+    userId: string,
+    id: string,
+    latex: string,
+    draft: CvDraft | LetterDraft,
+    pictures: Picture[] = [],
+  ): Promise<void> {
+    const { pdf, error } = await this.compiler.compile(userId, latex, pictures);
     if (!pdf) throw new UnprocessableEntityException(`The PDF could not be made: ${error}`);
     const { count } = await this.database.run(userId, (tx) =>
       tx.document.updateMany({
@@ -199,10 +214,7 @@ export class DocumentsService {
     if ((await tx.document.count({ where: { userId, jobId } })) >= MAX_PER_JOB) {
       throw new BadRequestException(`A job can have up to ${MAX_PER_JOB} documents. Delete one first.`);
     }
-    const { _sum } = await tx.document.aggregate({ where: { userId }, _sum: { size: true } });
-    if ((_sum.size ?? 0) + size > MAX_STORED_BYTES) {
-      throw new BadRequestException("Your 50 MB of storage is full. Delete some documents first.");
-    }
+    await requireStorage(tx, userId, size);
     return job;
   }
 

@@ -13,8 +13,10 @@ import {
   StreamableFile,
 } from "@nestjs/common";
 import { CurrentUserId } from "../../common/current-user.decorator.js";
+import { disposition } from "../../common/disposition.js";
 import { idSchema } from "../../common/id.schema.js";
 import { ZodPipe } from "../../common/zod.pipe.js";
+import { type FileNameDto, fileNameSchema } from "../cvs/dto/file.dto.js";
 import { DocumentsService } from "./documents.service.js";
 import {
   type ApproveCvDto,
@@ -25,8 +27,6 @@ import {
   type CreateLetterDto,
   createCvDocumentSchema,
   createLetterSchema,
-  type UploadDto,
-  uploadSchema,
 } from "./dto/document.dto.js";
 
 const id = new ZodPipe(idSchema);
@@ -63,7 +63,7 @@ export class DocumentsController {
   upload(
     @CurrentUserId() userId: string,
     @Param("jobId", id) jobId: string,
-    @Query(new ZodPipe(uploadSchema)) { name }: UploadDto,
+    @Query(new ZodPipe(fileNameSchema)) { name }: FileNameDto,
     @Body() content: unknown,
   ) {
     return this.documents.upload(userId, jobId, name, content);
@@ -122,10 +122,4 @@ export class DocumentsController {
   remove(@CurrentUserId() userId: string, @Param("id", id) documentId: string) {
     return this.documents.remove(userId, documentId);
   }
-}
-
-/** Names can hold any letters, so send a safe version and the exact one. */
-function disposition(kind: "inline" | "attachment", name: string): string {
-  const exact = encodeURIComponent(name).replace(/['()*]/g, (sign) => `%${sign.charCodeAt(0).toString(16)}`);
-  return `${kind}; filename="${name.replace(/[^\w .-]/g, "_")}"; filename*=UTF-8''${exact}`;
 }

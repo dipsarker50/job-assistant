@@ -20,8 +20,8 @@ export class Visitor {
   private readonly cookies = new Map<string, string>();
 
   /** Sends a file as it is. */
-  upload(path: string, content: Buffer) {
-    return this.request("POST", path, content, { "content-type": "application/octet-stream" });
+  upload(path: string, content: Buffer, method = "POST") {
+    return this.request(method, path, content, { "content-type": "application/octet-stream" });
   }
 
   async request(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {

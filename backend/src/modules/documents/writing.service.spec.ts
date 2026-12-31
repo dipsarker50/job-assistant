@@ -4,7 +4,7 @@ import { JAKE } from "../cvs/latex/samples.js";
 import { toPlainText } from "../cvs/latex/scan.js";
 import { findWording } from "../cvs/latex/wording.js";
 import { applyChanges } from "./draft.js";
-import { readFileType } from "./file-type.js";
+import { readFileType } from "../../common/file-type.js";
 import { letterToLatex } from "./letter.js";
 import { checkPart } from "./writing.service.js";
 

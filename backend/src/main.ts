@@ -20,7 +20,7 @@ app.use((request: Request, response: Response, next: NextFunction) =>
 );
 
 app.useBodyParser("json", { limit: "512kb" });
-// Uploaded files. Caddy allows this size only on the upload route.
+// Uploaded files. Caddy allows this size only on the upload routes.
 app.useBodyParser("raw", { type: "application/octet-stream", limit: "5mb" });
 app.setGlobalPrefix("api");
 app.enableShutdownHooks();
